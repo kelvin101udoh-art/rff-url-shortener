@@ -1076,7 +1076,8 @@ export default function HomePage() {
           </section>
 
           {/* Link Composer Card */}
-          {activeView === "create" && (`n<section className={`rounded-xl p-6 ${cardBg}`}>
+          {activeView === "create" && (
+<section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-sm font-bold">Create a short link</h2>
@@ -1348,10 +1349,12 @@ export default function HomePage() {
                 </button>
               </div>
             )}
-          </section>`n)}
+          </section>
+)}
 
           {/* Links Directory */}
-          {activeView === "links" && (`n<section className={`rounded-xl p-6 ${cardBg}`}>
+          {activeView === "links" && (
+<section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold">Your Links</h2>
@@ -1579,7 +1582,8 @@ export default function HomePage() {
                 })}
               </div>
             )}
-          </section>`n)}
+          </section>
+)}
             </>
           )}
         </main>
@@ -2002,6 +2006,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
