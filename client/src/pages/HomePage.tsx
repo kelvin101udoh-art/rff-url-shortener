@@ -62,7 +62,7 @@ function buildPreviewUrl(
   }
 ): string | null {
   if (!isValidHttpUrl(rawUrl)) return null;
-  const parsed = new URL(rawUrl.trim());
+  const parsed = toSafeUrl(rawUrl);`n  if (!parsed) return null;
   const pairs: Array<[string, string]> = [
     ["utm_source", utm.utmSource],
     ["utm_medium", utm.utmMedium],
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
