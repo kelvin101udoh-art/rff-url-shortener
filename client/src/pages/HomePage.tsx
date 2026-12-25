@@ -440,27 +440,21 @@ export default function HomePage() {
     <div className={`min-h-screen flex ${shellBg}`}>
       {/* Enterprise Left Sidebar */}
       <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-inherit">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 shadow-sm">
+        <div className="flex h-16 items-center gap-3 px-5 border-b border-inherit">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 ring-1 ring-slate-800 transition-colors duration-150 hover:ring-emerald-500/50">
             <svg className="h-5 w-5" viewBox="0 0 64 64" fill="none">
               <defs>
-                <linearGradient id="veloSideGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#10B981" />
-                  <stop offset="100%" stopColor="#06B6D4" />
+                <linearGradient id="veloSideGrad" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#10B981" />
+                  <stop offset="100%" stop-color="#06B6D4" />
                 </linearGradient>
               </defs>
-              <path d="M14 16L29 48H35L50 16H42L32 38L22 16H14Z" fill="url(#veloSideGrad)" />
-              <circle cx="49" cy="46" r="5" fill="#10B981" />
+              <path d="M15 17H23.2L32 39.2L40.8 17H49L35.6 49H28.4L15 17Z" fill="url(#veloSideGrad)" />
             </svg>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-base font-extrabold tracking-tight">Velo</span>
-              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">
-                Pro
-              </span>
-            </div>
-            <p className={`text-[11px] ${muted}`}>Link Management</p>
+          <div className="min-w-0 leading-tight">
+            <span className="block text-[15px] font-bold tracking-tight">Velo</span>
+            <span className={`block text-[11px] ${muted}`}>Link Management</span>
           </div>
         </div>
 
@@ -1340,5 +1334,6 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
