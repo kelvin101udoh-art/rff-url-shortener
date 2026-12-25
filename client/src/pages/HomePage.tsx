@@ -78,10 +78,10 @@ function formatRelativeDate(iso: string): string {
 }
 
 export default function HomePage() {
-  // Light-first enterprise default
   const [dark, setDark] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Composer state
   const [mode, setMode] = useState<"single" | "ab" | "bulk">("single");
@@ -156,6 +156,17 @@ export default function HomePage() {
   useEffect(() => {
     loadLinks();
   }, [loadLinks]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const utmPreview = useMemo(
     () =>
@@ -414,20 +425,18 @@ export default function HomePage() {
     }
   }
 
-  // Enterprise Light-First Tokens
+  // 3-Layer Enterprise Surface Hierarchy
   const shellBg = dark ? "bg-[#070A10] text-slate-100" : "bg-[#F1F5F9] text-slate-900";
   const sidebarBg = dark ? "bg-[#0B1018] border-slate-800/90" : "bg-[#F8FAFC] border-slate-200/90";
-  const cardBg = dark
-    ? "bg-[#111722] border-slate-800"
-    : "bg-white border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+  const cardBg = dark ? "velo-card-dark" : "velo-card-light";
   const subCardBg = dark ? "bg-[#0B0F17] border-slate-800" : "bg-slate-50 border-slate-200/80";
   const inputCls = dark
     ? "bg-[#0B0F17] border-slate-700 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:ring-emerald-500/20"
     : "bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:ring-emerald-500/15";
   const muted = dark ? "text-slate-400" : "text-slate-500";
   const btnGhost = dark
-    ? "border-slate-700 bg-slate-800/70 text-slate-200 hover:bg-slate-800"
-    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-xs";
+    ? "border-slate-700/90 bg-slate-800/75 text-slate-200 hover:border-slate-600 hover:bg-slate-800 active:scale-[0.98]"
+    : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
 
   const navItems: Array<{ id: "all" | "active" | "paused" | "expired"; label: string }> = [
     { id: "all", label: "All Links" },
@@ -438,46 +447,34 @@ export default function HomePage() {
 
   return (
     <div className={`min-h-screen flex ${shellBg}`}>
-      {/* Enterprise Left Sidebar */}
+      {/* Clean Enterprise Sidebar (No duplicate CTA or Theme buttons) */}
       <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
-        <div className="flex h-20 items-center justify-between px-5 border-b border-inherit">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.4)] transition-all duration-200 hover:scale-[1.03] hover:ring-emerald-400/50">
-              <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                <defs>
-                  <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#34D399" />
-                    <stop offset="100%" stopColor="#22D3EE" />
-                  </linearGradient>
-                </defs>
-                <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloMark)" />
-                <path d="M12.2 7.5H15.2L16 9.6L16.8 7.5H19.8L16 16.2L12.2 7.5Z" fill="#090D14" fillOpacity="0.32" />
-              </svg>
+        <div className="flex h-20 items-center gap-3 px-5 border-b border-inherit">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.4)]">
+            <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#34D399" />
+                  <stop offset="100%" stopColor="#22D3EE" />
+                </linearGradient>
+              </defs>
+              <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloMark)" />
+              <path d="M12.2 7.5H15.2L16 9.6L16.8 7.5H19.8L16 16.2L12.2 7.5Z" fill="#090D14" fillOpacity="0.32" />
+            </svg>
+          </div>
+          <div className="min-w-0 leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[15px] font-bold tracking-tight">Velo</span>
+              <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/30" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
+                Cloud
+              </span>
             </div>
-            <div className="min-w-0 leading-tight">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[15px] font-bold tracking-tight">Velo</span>
-                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/30" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
-                  Cloud
-                </span>
-              </div>
-              <span className={`block truncate text-[11px] ${muted}`}>Link Infrastructure</span>
-            </div>
+            <span className={`block truncate text-[11px] ${muted}`}>Link Infrastructure</span>
           </div>
         </div>
 
-        <div className="p-4">
-          <button
-            type="button"
-            onClick={() => urlInputRef.current?.focus()}
-            className="w-full rounded-xl velo-btn-primary px-4 py-2.5 text-xs"
-          >
-            + New Short Link
-          </button>
-        </div>
-
-        <nav className="flex-1 space-y-1 px-3 pt-4">
-          <p className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
+        <nav className="flex-1 space-y-1 px-3 pt-5">
+          <p className={`px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
             Workspace
           </p>
           {navItems.map((item) => {
@@ -487,17 +484,17 @@ export default function HomePage() {
                 key={item.id}
                 type="button"
                 onClick={() => setStatusFilter(item.id)}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition ${
                   active
                     ? dark
                       ? "bg-emerald-500/15 text-emerald-400"
-                      : "bg-emerald-50 text-emerald-700"
-                    : `${muted} hover:bg-slate-100/70 dark:hover:bg-slate-800/50`
+                      : "bg-emerald-500/10 text-emerald-700 font-semibold"
+                    : `${muted} hover:bg-slate-200/60 dark:hover:bg-slate-800/50`
                 }`}
               >
                 <span>{item.label}</span>
                 {item.id === "all" && (
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] ${subCardBg}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${dark ? "bg-slate-800 text-slate-300" : "bg-white text-slate-600 border border-slate-200"}`}>
                     {links.length}
                   </span>
                 )}
@@ -506,9 +503,9 @@ export default function HomePage() {
           })}
         </nav>
 
-        {/* Edge Cache Status Card */}
-        <div className="p-4 border-t border-inherit space-y-3">
-          <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
+        {/* Single Edge Cache Status Card */}
+        <div className="p-4 border-t border-inherit">
+          <div className={`rounded-xl border p-3.5 ${dark ? "bg-[#090D14] border-slate-800" : "bg-white border-slate-200/90 shadow-xs"}`}>
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -528,22 +525,13 @@ export default function HomePage() {
               {cacheStats ? `${cacheStats.size} / ${cacheStats.maxSize} cached` : "0 / 1000 cached"}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            className={`w-full rounded-lg border px-3 py-2 text-xs font-medium transition ${btnGhost}`}
-          >
-            {dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-          </button>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Utility Header */}
-        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-b-slate-800/90 bg-[#0B1018]/90" : "border-b-slate-200/90 bg-white/95 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"}`}>
-          {/* Left: Page Identity */}
+        {/* Clean h-20 Enterprise Header (Single source of truth for Search, Theme, Refresh, + New Link) */}
+        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-slate-800/90 bg-[#0B1018]/90" : "border-slate-200/90 bg-white/95"}`}>
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-2 lg:hidden">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950 ring-1 ring-emerald-500/30">
@@ -554,27 +542,25 @@ export default function HomePage() {
               <span className="font-bold text-sm tracking-tight">Velo</span>
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight">Branded Links</h1>
-              </div>
+              <h1 className="text-lg font-bold tracking-tight">Branded Links</h1>
               <p className={`hidden sm:block text-xs ${muted}`}>
                 Manage short links, A/B splits, and real-time click analytics.
               </p>
             </div>
           </div>
 
-          {/* Center: Wide Command Search Bar (eliminates dead space) */}
           <div className="hidden md:flex flex-1 justify-center max-w-xl">
             <div className="relative w-full flex items-center">
               <svg className={`pointer-events-none absolute left-3.5 h-4 w-4 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
+                ref={searchInputRef}
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by alias, title, destination URL, or UTM campaign..."
-                className={`w-full rounded-xl border pl-10 pr-16 py-2.5 text-sm outline-none transition-all focus:ring-2 ${inputCls}`}
+                className={`w-full rounded-xl border pl-10 pr-16 py-2 text-sm outline-none transition-all focus:ring-2 ${inputCls}`}
               />
               <kbd className={`pointer-events-none absolute right-3 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${dark ? "border-slate-700 bg-slate-800 text-slate-400" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
                 Ctrl K
@@ -582,7 +568,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Right: Enterprise Action Cluster */}
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
@@ -628,22 +613,22 @@ export default function HomePage() {
         <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
           {/* KPI Row */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={`rounded-2xl border p-5 ${cardBg}`}>
+            <div className={`rounded-2xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Links</p>
               <p className="mt-2 text-3xl font-bold tracking-tight">{links.length}</p>
               <p className={`mt-1 text-xs ${muted}`}>Stored in workspace</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardBg}`}>
+            <div className={`rounded-2xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Active Links</p>
               <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-600">{activeCount}</p>
               <p className={`mt-1 text-xs ${muted}`}>Currently redirecting</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardBg}`}>
+            <div className={`rounded-2xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
               <p className={`mt-2 text-3xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>{totalClicks}</p>
               <p className={`mt-1 text-xs ${muted}`}>Verified click events</p>
             </div>
-            <div className={`rounded-2xl border p-5 ${cardBg}`}>
+            <div className={`rounded-2xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Cache Hit Rate</p>
               <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-600">
                 {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
@@ -655,7 +640,7 @@ export default function HomePage() {
           </section>
 
           {/* Link Composer Card */}
-          <section className={`rounded-2xl border p-6 ${cardBg}`}>
+          <section className={`rounded-2xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-base font-bold">Create a new link</h2>
@@ -769,14 +754,14 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setShowAdvanced((v) => !v)}
-                    className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnGhost}`}
                   >
                     {showAdvanced ? "Hide Link Settings" : "+ Title, Expiration & Click Limit"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowUtm((v) => !v)}
-                    className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnGhost}`}
                   >
                     {showUtm ? "Hide UTM Builder" : "+ Campaign Parameters (UTM)"}
                   </button>
@@ -847,7 +832,7 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="rounded-xl velo-btn-primary px-5 py-2.5 text-sm"
                 >
                   {submitting ? "Importing Links..." : "Shorten Batch (Up to 50)"}
                 </button>
@@ -917,7 +902,7 @@ export default function HomePage() {
           </section>
 
           {/* Links Directory */}
-          <section className={`rounded-2xl border p-6 ${cardBg}`}>
+          <section className={`rounded-2xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="mr-1 text-base font-bold">Your Links</h2>
@@ -1143,7 +1128,7 @@ export default function HomePage() {
       {/* Link Health & Redirect Speed Inspector Modal */}
       {traceData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl ${cardBg}`}>
+          <div className={`w-full max-w-lg rounded-2xl p-6 shadow-2xl ${cardBg}`}>
             <div className="flex items-center justify-between border-b border-inherit pb-3">
               <div>
                 <h3 className="text-base font-bold">Link Health &amp; Redirect Inspector</h3>
@@ -1163,7 +1148,7 @@ export default function HomePage() {
               </div>
               <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
                 <p className={`text-[11px] uppercase ${muted}`}>Lookup Latency</p>
-                <p className="mt-1 font-mono text-lg font-bold text-slate-900 dark:text-white">{traceData.lookupMs} ms</p>
+                <p className={`mt-1 font-mono text-lg font-bold ${dark ? "text-white" : "text-slate-900"}`}>{traceData.lookupMs} ms</p>
               </div>
               <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
                 <p className={`text-[11px] uppercase ${muted}`}>Destination Status</p>
@@ -1194,7 +1179,7 @@ export default function HomePage() {
                 type="button"
                 disabled={tracingSlug === traceData.slug}
                 onClick={() => handleRunTrace(traceData.slug)}
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="rounded-xl velo-btn-primary px-4 py-2 text-xs"
               >
                 {tracingSlug === traceData.slug ? "Checking..." : "Re-run Check"}
               </button>
@@ -1206,7 +1191,7 @@ export default function HomePage() {
       {/* Click Analytics Modal + CSV Export */}
       {(loadingAnalytics || analyticsData) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className={`max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl ${cardBg}`}>
+          <div className={`max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6 shadow-2xl ${cardBg}`}>
             <div className="flex items-center justify-between border-b border-inherit pb-3">
               <div>
                 <h3 className="text-base font-bold">
@@ -1258,7 +1243,7 @@ export default function HomePage() {
                       {["A", "B"].map((v) => {
                         const hit = analyticsData.variants.find((x) => x.label === v)?.count ?? 0;
                         return (
-                          <div key={v} className={`rounded-lg border p-3 ${cardBg}`}>
+                          <div key={v} className={`rounded-lg p-3 ${cardBg}`}>
                             <p className={`text-xs ${muted}`}>Variant {v}</p>
                             <p className="text-xl font-bold text-emerald-600">{hit} clicks</p>
                           </div>
@@ -1324,7 +1309,7 @@ export default function HomePage() {
       {/* QR Code Modal */}
       {qrLink && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className={`w-full max-w-sm rounded-2xl border p-6 text-center shadow-2xl ${cardBg}`}>
+          <div className={`w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl ${cardBg}`}>
             <h3 className="text-base font-bold">QR Code for /{qrLink.slug}</h3>
             <p className={`mt-1 truncate font-mono text-xs ${muted}`}>{qrLink.shortUrl}</p>
             <div className="mx-auto my-5 inline-block rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
@@ -1340,7 +1325,7 @@ export default function HomePage() {
                 download={`velo-${qrLink.slug}-qr.png`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="rounded-xl velo-btn-primary px-4 py-2 text-xs"
               >
                 Download PNG
               </a>
@@ -1355,7 +1340,7 @@ export default function HomePage() {
       {/* Edit Link Modal */}
       {editingLink && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <form onSubmit={handleSaveEdit} className={`w-full max-w-md space-y-4 rounded-2xl border p-6 shadow-2xl ${cardBg}`}>
+          <form onSubmit={handleSaveEdit} className={`w-full max-w-md space-y-4 rounded-2xl p-6 shadow-2xl ${cardBg}`}>
             <h3 className="text-base font-bold">Edit /{editingLink.slug}</h3>
             <div>
               <label className={`block text-xs font-medium ${muted}`}>Link Title</label>
@@ -1379,7 +1364,7 @@ export default function HomePage() {
               <button type="button" onClick={() => setEditingLink(null)} className={`rounded-xl border px-4 py-2 text-xs font-semibold ${btnGhost}`}>
                 Cancel
               </button>
-              <button type="submit" disabled={savingEdit} className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">
+              <button type="submit" disabled={savingEdit} className="rounded-xl velo-btn-primary px-4 py-2 text-xs">
                 {savingEdit ? "Saving..." : "Save Changes"}
               </button>
             </div>
@@ -1396,9 +1381,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-
-
-
-
-
