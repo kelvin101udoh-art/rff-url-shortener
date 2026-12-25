@@ -231,7 +231,8 @@ app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
         }
       }
 
-      if (!slug) { errors.push({ index: i, error: "Could not allocate unique slug." }); continue; }`n      const destinationUrl = buildDestinationUrl(rawUrl, {
+      if (!slug) { errors.push({ index: i, error: "Could not allocate unique slug." }); continue; }
+      const destinationUrl = buildDestinationUrl(rawUrl, {
         utmSource: entry.utmSource,
         utmMedium: entry.utmMedium,
         utmCampaign: entry.utmCampaign,
@@ -528,7 +529,8 @@ app.get("/:slug", async (req, res) => {
   try {
     const cached = urlCache.get(slug);
     if (cached) {
-      res.setHeader("X-Cache", "HIT");`n      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Cache", "HIT");
+      res.setHeader("Cache-Control", "no-store");
       trackClickAsync();
       res.redirect(302, cached.destinationUrl);
       return;
@@ -557,7 +559,8 @@ app.get("/:slug", async (req, res) => {
       expiresAt: row.expires_at,
     });
 
-    res.setHeader("X-Cache", "MISS");`n    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Cache", "MISS");
+    res.setHeader("Cache-Control", "no-store");
     trackClickAsync();
     res.redirect(302, row.destination_url);
   } catch (err) {
@@ -580,5 +583,6 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 
