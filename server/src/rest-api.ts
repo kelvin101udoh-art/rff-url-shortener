@@ -840,7 +840,7 @@ app.get("/:slug", async (req, res) => {
       res.setHeader("X-AB-Variant", variant);
       res.setHeader("Cache-Control", "no-store");
       trackClickAsync(variant);
-      res.redirect(302, target);
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate"); res.redirect(302, target);
       return;
     }
 
@@ -878,7 +878,7 @@ app.get("/:slug", async (req, res) => {
     res.setHeader("X-AB-Variant", variant);
     res.setHeader("Cache-Control", "no-store");
     trackClickAsync(variant);
-    res.redirect(302, target);
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate"); res.redirect(302, target);
   } catch (err) {
     console.error("GET /:slug error:", err);
     res.status(500).json({ error: "Internal server error." });
@@ -899,6 +899,7 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 
 
