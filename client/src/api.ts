@@ -9,6 +9,8 @@
 export interface ShortUrlRecord {
   id: string;
   slug: string;
+  title: string | null;
+  isActive: boolean;
   shortUrl: string;
   originalUrl: string;
   destinationUrl: string;
@@ -28,8 +30,24 @@ export interface CacheStats {
   hitRate: number;
 }
 
+export interface AnalyticsBreakdown {
+  label: string;
+  count: number;
+}
+
+export interface LinkAnalytics {
+  link: ShortUrlRecord;
+  totalClicks: number;
+  uniqueVisitors: number;
+  devices: AnalyticsBreakdown[];
+  browsers: AnalyticsBreakdown[];
+  referrers: AnalyticsBreakdown[];
+  dailyClicks: Array<{ date: string; count: number }>;
+}
+
 export interface CreateUrlPayload {
   url: string;
+  title?: string;
   customSlug?: string;
   expiresAt?: string;
   utmSource?: string;
@@ -37,6 +55,13 @@ export interface CreateUrlPayload {
   utmCampaign?: string;
   utmTerm?: string;
   utmContent?: string;
+}
+
+export interface UpdateUrlPayload {
+  url?: string;
+  title?: string | null;
+  isActive?: boolean;
+  expiresAt?: string | null;
 }
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -48,7 +73,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
       const body = await res.json();
       if (body?.error) message = body.error;
     } catch {
-      // ignore non-JSON error bodies
+      // ignore non-JSON bodies
     }
     throw new Error(message);
   }
@@ -56,11 +81,15 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export async function fetchUrls(): Promise<{
-  data: ShortUrlRecord[];
-  cache: CacheStats;
-}> {
-  const res = await fetch(`${API_BASE}/api/urls`);
+export async function fetchUrls(params?: {
+  search?: string;
+  status?: string;
+}): Promise<{ data: ShortUrlRecord[]; cache: CacheStats }> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set("search", params.search);
+  if (params?.status && params.status !== "all") qs.set("status", params.status);
+  const query = qs.toString() ? `?${qs.toString()}` : "";
+  const res = await fetch(`${API_BASE}/api/urls${query}`);
   return handleResponse(res);
 }
 
@@ -72,6 +101,40 @@ export async function createShortUrl(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  return handleResponse(res);
+}
+
+export async function bulkCreateShortUrls(urls: string[]): Promise<{
+  data: ShortUrlRecord[];
+  errors: Array<{ index: number; error: string }>;
+  summary: { requested: number; created: number; failed: number };
+}> {
+  const res = await fetch(`${API_BASE}/api/urls/bulk`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ urls }),
+  });
+  return handleResponse(res);
+}
+
+export async function updateShortUrl(
+  slug: string,
+  payload: UpdateUrlPayload
+): Promise<{ data: ShortUrlRecord }> {
+  const res = await fetch(`${API_BASE}/api/urls/${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleResponse(res);
+}
+
+export async function fetchLinkAnalytics(
+  slug: string
+): Promise<{ data: LinkAnalytics }> {
+  const res = await fetch(
+    `${API_BASE}/api/urls/${encodeURIComponent(slug)}/analytics`
+  );
   return handleResponse(res);
 }
 
