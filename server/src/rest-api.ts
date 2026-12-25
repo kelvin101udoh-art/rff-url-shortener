@@ -182,6 +182,98 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
   }
 });
 
+// Bulk URL Shortening (up to 50 URLs)
+app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
+  try {
+    const items = req.body?.urls;
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: "Provide a non-empty 'urls' array." });
+      return;
+    }
+    if (items.length > 50) {
+      res.status(400).json({ error: "Bulk shortening supports up to 50 URLs per request." });
+      return;
+    }
+
+    const createdLinks: any[] = [];
+    const errors: Array<{ index: number; error: string }> = [];
+
+    for (let i = 0; i < items.length; i++) {
+      const entry = typeof items[i] === "string" ? { url: items[i] } : items[i] ?? {};
+      const rawUrl = entry.url;
+
+      if (!rawUrl || typeof rawUrl !== "string" || !validateUrl(rawUrl, BASE_URL)) {
+        errors.push({ index: i, error: "Invalid or blocked URL." });
+        continue;
+      }
+
+      let slug = "";
+      if (entry.customSlug && typeof entry.customSlug === "string" && entry.customSlug.trim()) {
+        const slugError = validateCustomSlug(entry.customSlug);
+        if (slugError) {
+          errors.push({ index: i, error: slugError });
+          continue;
+        }
+        slug = entry.customSlug.trim();
+        const existing = await db("short_urls").where({ slug }).first();
+        if (existing) {
+          errors.push({ index: i, error: `Slug "${slug}" is already taken.` });
+          continue;
+        }
+      } else {
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const candidate = generateSlug(8);
+          const existing = await db("short_urls").where({ slug: candidate }).first();
+          if (!existing) {
+            slug = candidate;
+            break;
+          }
+        }
+      }
+
+      const destinationUrl = buildDestinationUrl(rawUrl, {
+        utmSource: entry.utmSource,
+        utmMedium: entry.utmMedium,
+        utmCampaign: entry.utmCampaign,
+        utmTerm: entry.utmTerm,
+        utmContent: entry.utmContent,
+      });
+
+      const [created] = await db("short_urls")
+        .insert({
+          slug,
+          title: typeof entry.title === "string" && entry.title.trim() ? entry.title.trim().slice(0, 120) : null,
+          is_active: true,
+          original_url: rawUrl.trim(),
+          destination_url: destinationUrl,
+          utm_source: entry.utmSource?.trim() || null,
+          utm_medium: entry.utmMedium?.trim() || null,
+          utm_campaign: entry.utmCampaign?.trim() || null,
+          utm_term: entry.utmTerm?.trim() || null,
+          utm_content: entry.utmContent?.trim() || null,
+          expires_at: null,
+        })
+        .returning("*");
+
+      urlCache.set(created.slug, {
+        slug: created.slug,
+        destinationUrl: created.destination_url,
+        expiresAt: created.expires_at,
+      });
+      createdLinks.push(formatUrlRecord(created));
+    }
+
+    res.status(201).json({
+      data: createdLinks,
+      errors,
+      summary: { requested: items.length, created: createdLinks.length, failed: errors.length },
+    });
+  } catch (err) {
+    console.error("POST /api/urls/bulk error:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+});
+
 // List Short URLs (with pagination, status filter, and search)
 app.get("/api/urls", async (req, res) => {
   try {
@@ -488,3 +580,4 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+

@@ -3,6 +3,9 @@ import { LruUrlCache } from "../services/cache";
 import {
   buildDestinationUrl,
   generateSlug,
+  hashVisitorIp,
+  parseDeviceAndBrowser,
+  parseReferrerHost,
   validateCustomSlug,
   validateUrl,
 } from "../utils/url-utils";
@@ -18,6 +21,15 @@ describe("URL & Slug Utilities", () => {
     expect(validateUrl("http://example.com")).not.toBeNull();
     expect(validateUrl("javascript:alert(1)")).toBeNull();
     expect(validateUrl("not-a-url")).toBeNull();
+  });
+
+  it("blocks SSRF private/loopback hosts, credentials, and redirect self-loops", () => {
+    expect(validateUrl("http://localhost:8000/admin")).toBeNull();
+    expect(validateUrl("http://127.0.0.1/secret")).toBeNull();
+    expect(validateUrl("http://192.168.1.10/router")).toBeNull();
+    expect(validateUrl("http://169.254.169.254/latest/meta-data/")).toBeNull();
+    expect(validateUrl("https://user:pass@example.com")).toBeNull();
+    expect(validateUrl("http://localhost:8000/abc", "http://localhost:8000")).toBeNull();
   });
 
   it("validates custom slugs and blocks reserved paths", () => {
@@ -39,6 +51,16 @@ describe("URL & Slug Utilities", () => {
     expect(parsed.searchParams.get("utm_medium")).toBe("email");
     expect(parsed.searchParams.get("utm_campaign")).toBe("winter_launch");
   });
+
+  it("parses device, browser, referrer, and deterministic IP hashes", () => {
+    expect(
+      parseDeviceAndBrowser("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1")
+    ).toEqual({ deviceType: "Mobile", browser: "Safari" });
+    expect(parseReferrerHost("https://www.linkedin.com/feed")).toBe("www.linkedin.com");
+    expect(parseReferrerHost()).toBe("Direct");
+    expect(hashVisitorIp("203.0.113.10")).toBe(hashVisitorIp("203.0.113.10"));
+    expect(hashVisitorIp("203.0.113.10")).not.toBe(hashVisitorIp("203.0.113.11"));
+  });
 });
 
 describe("LruUrlCache", () => {
@@ -47,10 +69,8 @@ describe("LruUrlCache", () => {
     cache.set("a", { slug: "a", destinationUrl: "https://a.com", expiresAt: null });
     cache.set("b", { slug: "b", destinationUrl: "https://b.com", expiresAt: null });
 
-    // Touch "a" so "b" becomes least recently used
     expect(cache.get("a")?.destinationUrl).toBe("https://a.com");
 
-    // Adding "c" should evict "b"
     cache.set("c", { slug: "c", destinationUrl: "https://c.com", expiresAt: null });
     expect(cache.get("b")).toBeNull();
     expect(cache.get("a")?.destinationUrl).toBe("https://a.com");
