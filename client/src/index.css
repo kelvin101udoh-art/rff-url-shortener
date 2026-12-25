@@ -12,36 +12,23 @@
   }
 }
 
-.bg-velo-dark {
-  background-color: #07090e;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(16, 185, 129, 0.14), transparent 70%),
-    radial-gradient(rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-}
-
-.bg-velo-light {
-  background-color: #f4f7f9;
-  background-image:
-    radial-gradient(ellipse 85% 40% at 50% -8%, rgba(16, 185, 129, 0.09), transparent 70%),
-    radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-  background-size: 100% 100%, 24px 24px;
-}
-
 @layer components {
   .velo-card-light {
-    @apply bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-12px_rgba(15,23,42,0.08)] transition-all duration-200;
+    @apply bg-white border border-zinc-200/90 shadow-sm transition-all duration-150;
   }
   .velo-card-light:hover {
-    @apply border-emerald-500/35 shadow-[0_4px_12px_rgba(15,23,42,0.06),0_16px_32px_-16px_rgba(16,185,129,0.16)];
+    @apply border-zinc-300 shadow-md;
   }
   .velo-card-dark {
-    @apply bg-[#111722]/95 border border-slate-800/90 shadow-[0_12px_30px_-18px_rgba(0,0,0,0.75)] transition-all duration-200;
+    @apply bg-[#111113] border border-zinc-800/90 shadow-sm transition-all duration-150;
   }
   .velo-card-dark:hover {
-    @apply border-emerald-500/40 shadow-[0_16px_36px_-16px_rgba(16,185,129,0.14)];
+    @apply border-zinc-700;
   }
-  .velo-btn-primary {
-    @apply bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_1px_2px_rgba(0,0,0,0.12),0_6px_16px_-6px_rgba(5,150,105,0.55)] transition-all duration-150 hover:from-emerald-400 hover:to-emerald-600 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-60 disabled:hover:translate-y-0;
+  .velo-btn-primary-light {
+    @apply bg-zinc-950 text-white font-semibold shadow-sm transition-all duration-150 hover:bg-zinc-800 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-zinc-900/20 disabled:opacity-50;
+  }
+  .velo-btn-primary-dark {
+    @apply bg-white text-zinc-950 font-semibold shadow-sm transition-all duration-150 hover:bg-zinc-200 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-white/25 disabled:opacity-50;
   }
 }

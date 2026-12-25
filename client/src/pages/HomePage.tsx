@@ -79,6 +79,8 @@ function formatRelativeDate(iso: string): string {
 
 export default function HomePage() {
   const [dark, setDark] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -425,18 +427,20 @@ export default function HomePage() {
     }
   }
 
-  // 3-Layer Enterprise Surface Hierarchy
-  const shellBg = dark ? "bg-[#070A10] text-slate-100" : "bg-[#F1F5F9] text-slate-900";
-  const sidebarBg = dark ? "bg-[#0B1018] border-slate-800/90" : "bg-[#F8FAFC] border-slate-200/90";
+  // Disciplined 90/8/2 Enterprise Color System (Neutral Zinc + Deep Ink + Emerald Accent)
+  const shellBg = dark ? "bg-[#09090B] text-zinc-100" : "bg-[#FAFAFA] text-zinc-950";
+  const sidebarBg = dark ? "bg-[#0C0C0E] border-zinc-800/90" : "bg-white border-zinc-200/90";
+  const headerBg = dark ? "bg-[#09090B]/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
   const cardBg = dark ? "velo-card-dark" : "velo-card-light";
-  const subCardBg = dark ? "bg-[#0B0F17] border-slate-800" : "bg-slate-50 border-slate-200/80";
+  const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "bg-zinc-50 border-zinc-200/80";
   const inputCls = dark
-    ? "bg-[#0B0F17] border-slate-700 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:ring-emerald-500/20"
-    : "bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:ring-emerald-500/15";
-  const muted = dark ? "text-slate-400" : "text-slate-500";
+    ? "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600 focus:ring-zinc-700/40"
+    : "bg-white border-zinc-200 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400 focus:ring-zinc-900/10";
+  const muted = dark ? "text-zinc-400" : "text-zinc-500";
+  const primaryBtn = dark ? "velo-btn-primary-dark" : "velo-btn-primary-light";
   const btnGhost = dark
-    ? "border-slate-700/90 bg-slate-800/75 text-slate-200 hover:border-slate-600 hover:bg-slate-800 active:scale-[0.98]"
-    : "border-slate-200/90 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
+    ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 active:scale-[0.98]"
+    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]";
 
   const navItems: Array<{ id: "all" | "active" | "paused" | "expired"; label: string }> = [
     { id: "all", label: "All Links" },
@@ -445,13 +449,12 @@ export default function HomePage() {
     { id: "expired", label: "Expired" },
   ];
 
-  return (
-    <div className={`min-h-screen flex ${shellBg}`}>
-      {/* Clean Enterprise Sidebar (No duplicate CTA or Theme buttons) */}
-      <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
-        <div className="flex h-20 items-center gap-3 px-5 border-b border-inherit">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.4)]">
-            <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+  const sidebarContent = (
+    <>
+      <div className="flex h-16 items-center justify-between px-5 border-b border-inherit">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-950 ring-1 ring-inset ring-white/10">
+            <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor="#34D399" />
@@ -459,99 +462,152 @@ export default function HomePage() {
                 </linearGradient>
               </defs>
               <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloMark)" />
-              <path d="M12.2 7.5H15.2L16 9.6L16.8 7.5H19.8L16 16.2L12.2 7.5Z" fill="#090D14" fillOpacity="0.32" />
             </svg>
           </div>
           <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[15px] font-bold tracking-tight">Velo</span>
-              <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/30" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
-                Cloud
-              </span>
-            </div>
+            <span className="block text-sm font-bold tracking-tight">Velo</span>
             <span className={`block truncate text-[11px] ${muted}`}>Link Infrastructure</span>
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className={`lg:hidden rounded-lg p-1.5 ${muted} hover:bg-zinc-100 dark:hover:bg-zinc-800`}
+          aria-label="Close sidebar"
+        >
+          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
 
-        <nav className="flex-1 space-y-1 px-3 pt-5">
-          <p className={`px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
-            Workspace
-          </p>
-          {navItems.map((item) => {
-            const active = statusFilter === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setStatusFilter(item.id)}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? dark
-                      ? "bg-emerald-500/15 text-emerald-400"
-                      : "bg-emerald-500/10 text-emerald-700 font-semibold"
-                    : `${muted} hover:bg-slate-200/60 dark:hover:bg-slate-800/50`
-                }`}
-              >
-                <span>{item.label}</span>
-                {item.id === "all" && (
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${dark ? "bg-slate-800 text-slate-300" : "bg-white text-slate-600 border border-slate-200"}`}>
-                    {links.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
+      <nav className="flex-1 space-y-1 px-3 pt-5">
+        <p className={`px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
+          Workspace
+        </p>
+        {navItems.map((item) => {
+          const active = statusFilter === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setStatusFilter(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
+                active
+                  ? dark
+                    ? "bg-zinc-800/80 text-white font-semibold"
+                    : "bg-zinc-100 text-zinc-950 font-semibold"
+                  : `${muted} hover:bg-zinc-100/70 dark:hover:bg-zinc-900`
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    active ? "bg-emerald-500" : "bg-transparent"
+                  }`}
+                />
+                {item.label}
+              </span>
+              {item.id === "all" && (
+                <span className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] ${dark ? "bg-zinc-900 text-zinc-400" : "bg-white text-zinc-600 border border-zinc-200"}`}>
+                  {links.length}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
 
-        {/* Single Edge Cache Status Card */}
-        <div className="p-4 border-t border-inherit">
-          <div className={`rounded-xl border p-3.5 ${dark ? "bg-[#090D14] border-slate-800" : "bg-white border-slate-200/90 shadow-xs"}`}>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-semibold">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Edge LRU Cache
-              </span>
-              <span className="font-mono text-xs font-bold text-emerald-600">
-                {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
-              </span>
-            </div>
-            <div className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-                style={{ width: `${cacheStats?.hitRate ?? 0}%` }}
-              />
-            </div>
-            <p className={`mt-1.5 font-mono text-[11px] ${muted}`}>
-              {cacheStats ? `${cacheStats.size} / ${cacheStats.maxSize} cached` : "0 / 1000 cached"}
-            </p>
+      {/* Single Edge Cache Telemetry Card */}
+      <div className="p-4 border-t border-inherit">
+        <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-xs font-semibold">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Edge LRU Cache
+            </span>
+            <span className="font-mono text-xs font-semibold text-emerald-600">
+              {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
+            </span>
           </div>
+          <div className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-200"}`}>
+            <div
+              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+              style={{ width: `${cacheStats?.hitRate ?? 0}%` }}
+            />
+          </div>
+          <p className={`mt-1.5 font-mono text-[11px] ${muted}`}>
+            {cacheStats ? `${cacheStats.size} / ${cacheStats.maxSize} cached` : "0 / 1000 cached"}
+          </p>
         </div>
-      </aside>
+      </div>
+    </>
+  );
+
+  return (
+    <div className={`min-h-screen flex ${shellBg}`}>
+      {/* Desktop Collapsible Sidebar */}
+      {sidebarOpen && (
+        <aside className={`hidden lg:flex w-60 shrink-0 flex-col border-r ${sidebarBg}`}>
+          {sidebarContent}
+        </aside>
+      )}
+
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-zinc-950/40 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className={`relative z-50 flex w-64 flex-col border-r shadow-2xl ${sidebarBg}`}>
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean h-20 Enterprise Header (Single source of truth for Search, Theme, Refresh, + New Link) */}
-        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-slate-800/90 bg-[#0B1018]/90" : "border-slate-200/90 bg-white/95"}`}>
+        {/* Clean Enterprise Top Header */}
+        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-5 backdrop-blur-md transition-colors ${headerBg}`}>
           <div className="flex items-center gap-3 shrink-0">
-            <div className="flex items-center gap-2 lg:hidden">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950 ring-1 ring-emerald-500/30">
-                <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                  <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="#34D399" />
-                </svg>
-              </div>
-              <span className="font-bold text-sm tracking-tight">Velo</span>
-            </div>
-            <div>
-              <h1 className="text-lg font-bold tracking-tight">Branded Links</h1>
-              <p className={`hidden sm:block text-xs ${muted}`}>
-                Manage short links, A/B splits, and real-time click analytics.
-              </p>
+            {/* Sidebar Toggle (Desktop collapse + Mobile drawer) */}
+            <button
+              type="button"
+              onClick={() => {
+                if (window.innerWidth < 1024) {
+                  setMobileMenuOpen((v) => !v);
+                } else {
+                  setSidebarOpen((v) => !v);
+                }
+              }}
+              title="Toggle Sidebar"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${btnGhost}`}
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+
+            <div className="flex items-center gap-2">
+              {!sidebarOpen && (
+                <div className="hidden lg:flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950">
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="#34D399" />
+                  </svg>
+                </div>
+              )}
+              <h1 className="text-sm font-bold tracking-tight">Branded Links</h1>
             </div>
           </div>
 
-          <div className="hidden md:flex flex-1 justify-center max-w-xl">
+          {/* Centered Command Search */}
+          <div className="hidden md:flex flex-1 justify-center max-w-lg">
             <div className="relative w-full flex items-center">
-              <svg className={`pointer-events-none absolute left-3.5 h-4 w-4 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className={`pointer-events-none absolute left-3 h-3.5 w-3.5 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -559,28 +615,29 @@ export default function HomePage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by alias, title, destination URL, or UTM campaign..."
-                className={`w-full rounded-xl border pl-10 pr-16 py-2 text-sm outline-none transition-all focus:ring-2 ${inputCls}`}
+                placeholder="Search alias, title, destination, or campaign..."
+                className={`w-full rounded-lg border pl-9 pr-14 py-1.5 text-xs outline-none transition focus:ring-2 ${inputCls}`}
               />
-              <kbd className={`pointer-events-none absolute right-3 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${dark ? "border-slate-700 bg-slate-800 text-slate-400" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
+              <kbd className={`pointer-events-none absolute right-2.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-zinc-50 text-zinc-400"}`}>
                 Ctrl K
               </kbd>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Right Action Cluster */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
               title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all active:scale-95 ${btnGhost}`}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${btnGhost}`}
             >
               {dark ? (
-                <svg className="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-3.5 w-3.5 text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               ) : (
-                <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-3.5 w-3.5 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                 </svg>
               )}
@@ -589,23 +646,17 @@ export default function HomePage() {
             <button
               type="button"
               onClick={loadLinks}
-              className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all active:scale-95 ${btnGhost}`}
+              className={`shrink-0 whitespace-nowrap inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${btnGhost}`}
             >
-              <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
               Refresh
             </button>
 
             <button
               type="button"
               onClick={() => urlInputRef.current?.focus()}
-              className="shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl velo-btn-primary px-4 text-xs"
+              className={`shrink-0 whitespace-nowrap inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs ${primaryBtn}`}
             >
-              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-              </svg>
-              New Link
+              + New Link
             </button>
           </div>
         </header>
@@ -613,24 +664,24 @@ export default function HomePage() {
         <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
           {/* KPI Row */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={`rounded-2xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Links</p>
-              <p className="mt-2 text-3xl font-bold tracking-tight">{links.length}</p>
+              <p className="mt-2 text-2xl font-bold tracking-tight">{links.length}</p>
               <p className={`mt-1 text-xs ${muted}`}>Stored in workspace</p>
             </div>
-            <div className={`rounded-2xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Active Links</p>
-              <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-600">{activeCount}</p>
+              <p className="mt-2 text-2xl font-bold tracking-tight">{activeCount}</p>
               <p className={`mt-1 text-xs ${muted}`}>Currently redirecting</p>
             </div>
-            <div className={`rounded-2xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
-              <p className={`mt-2 text-3xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>{totalClicks}</p>
+              <p className="mt-2 text-2xl font-bold tracking-tight">{totalClicks}</p>
               <p className={`mt-1 text-xs ${muted}`}>Verified click events</p>
             </div>
-            <div className={`rounded-2xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Cache Hit Rate</p>
-              <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-600">
+              <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">
                 {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
               </p>
               <p className={`mt-1 text-xs ${muted}`}>
@@ -640,15 +691,15 @@ export default function HomePage() {
           </section>
 
           {/* Link Composer Card */}
-          <section className={`rounded-2xl p-6 ${cardBg}`}>
+          <section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
-                <h2 className="text-base font-bold">Create a new link</h2>
+                <h2 className="text-sm font-bold">Create a short link</h2>
                 <p className={`text-xs ${muted}`}>
-                  Shorten a destination URL, run an A/B traffic split, or bulk import up to 50 links.
+                  Shorten a destination URL, run an A/B split, or bulk import up to 50 links.
                 </p>
               </div>
-              <div className={`inline-flex rounded-xl border p-1 text-xs font-medium ${subCardBg}`}>
+              <div className={`inline-flex rounded-lg border p-0.5 text-xs font-medium ${subCardBg}`}>
                 {[
                   { id: "single", label: "Short Link" },
                   { id: "ab", label: "A/B Split" },
@@ -661,10 +712,12 @@ export default function HomePage() {
                       setMode(tab.id as "single" | "ab" | "bulk");
                       setFormError(null);
                     }}
-                    className={`rounded-lg px-3 py-1.5 transition ${
+                    className={`rounded-md px-3 py-1.5 transition ${
                       mode === tab.id
-                        ? "bg-emerald-600 text-white shadow-xs"
-                        : `${muted} hover:text-emerald-600`
+                        ? dark
+                          ? "bg-zinc-800 text-white shadow-sm"
+                          : "bg-white text-zinc-950 shadow-sm"
+                        : `${muted} hover:text-zinc-900 dark:hover:text-zinc-200`
                     }`}
                   >
                     {tab.label}
@@ -677,7 +730,7 @@ export default function HomePage() {
               <form onSubmit={handleSingleSubmit} className="mt-5 space-y-4">
                 <div className="grid gap-3 md:grid-cols-12">
                   <div className="md:col-span-6">
-                    <label className={`mb-1.5 block text-xs font-semibold ${muted}`}>
+                    <label className={`mb-1.5 block text-xs font-medium ${muted}`}>
                       Destination URL {mode === "ab" ? "(Variant A)" : ""}
                     </label>
                     <input
@@ -687,15 +740,15 @@ export default function HomePage() {
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
                       placeholder="https://example.com/your-long-campaign-url"
-                      className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none focus:ring-2 ${inputCls}`}
+                      className={`w-full rounded-lg border px-3.5 py-2 text-sm outline-none focus:ring-2 ${inputCls}`}
                     />
                   </div>
                   <div className="md:col-span-4">
-                    <label className={`mb-1.5 block text-xs font-semibold ${muted}`}>
+                    <label className={`mb-1.5 block text-xs font-medium ${muted}`}>
                       Custom Alias (Optional)
                     </label>
-                    <div className={`flex items-center overflow-hidden rounded-xl border focus-within:ring-2 ${inputCls}`}>
-                      <span className={`border-r px-3 py-2.5 font-mono text-xs ${dark ? "border-slate-700 text-slate-400" : "border-slate-200 bg-slate-50 text-slate-500"}`}>
+                    <div className={`flex items-center overflow-hidden rounded-lg border focus-within:ring-2 ${inputCls}`}>
+                      <span className={`border-r px-3 py-2 font-mono text-xs ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-zinc-50 text-zinc-500"}`}>
                         /
                       </span>
                       <input
@@ -703,7 +756,7 @@ export default function HomePage() {
                         value={customSlug}
                         onChange={(e) => setCustomSlug(e.target.value)}
                         placeholder="summer-launch"
-                        className="w-full bg-transparent px-3 py-2.5 text-sm outline-none"
+                        className="w-full bg-transparent px-3 py-2 text-sm outline-none"
                       />
                     </div>
                   </div>
@@ -711,7 +764,7 @@ export default function HomePage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full rounded-xl velo-btn-primary px-4 py-2.5 text-sm"
+                      className={`w-full rounded-lg px-4 py-2 text-sm ${primaryBtn}`}
                     >
                       {submitting ? "Creating..." : "Create Link"}
                     </button>
@@ -719,9 +772,9 @@ export default function HomePage() {
                 </div>
 
                 {mode === "ab" && (
-                  <div className={`grid gap-4 rounded-xl border p-4 sm:grid-cols-3 ${dark ? "border-cyan-500/30 bg-cyan-950/20" : "border-cyan-200 bg-cyan-50/70"}`}>
+                  <div className={`grid gap-4 rounded-lg border p-4 sm:grid-cols-3 ${subCardBg}`}>
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-semibold text-cyan-700 dark:text-cyan-400">
+                      <label className={`block text-xs font-medium ${muted}`}>
                         Variant B Destination URL
                       </label>
                       <input
@@ -734,7 +787,7 @@ export default function HomePage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-cyan-700 dark:text-cyan-400">
+                      <label className={`block text-xs font-medium ${muted}`}>
                         Traffic Split: {abSplitPercent}% A / {100 - abSplitPercent}% B
                       </label>
                       <input
@@ -768,7 +821,7 @@ export default function HomePage() {
                 </div>
 
                 {showAdvanced && (
-                  <div className={`grid gap-3 rounded-xl border p-4 sm:grid-cols-3 ${subCardBg}`}>
+                  <div className={`grid gap-3 rounded-lg border p-4 sm:grid-cols-3 ${subCardBg}`}>
                     <div>
                       <label className={`block text-xs font-medium ${muted}`}>Link Title</label>
                       <input
@@ -803,7 +856,7 @@ export default function HomePage() {
                 )}
 
                 {showUtm && (
-                  <div className={`space-y-3 rounded-xl border p-4 ${subCardBg}`}>
+                  <div className={`space-y-3 rounded-lg border p-4 ${subCardBg}`}>
                     <div className="grid gap-3 sm:grid-cols-3">
                       <input type="text" value={utmSource} onChange={(e) => setUtmSource(e.target.value)} placeholder="utm_source (google, newsletter)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
                       <input type="text" value={utmMedium} onChange={(e) => setUtmMedium(e.target.value)} placeholder="utm_medium (cpc, email)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
@@ -812,8 +865,8 @@ export default function HomePage() {
                       <input type="text" value={utmContent} onChange={(e) => setUtmContent(e.target.value)} placeholder="utm_content (optional)" className={`rounded-lg border px-3 py-2 text-sm outline-none sm:col-span-2 ${inputCls}`} />
                     </div>
                     {utmPreview && (
-                      <div className={`rounded-lg border p-2.5 text-xs break-all ${dark ? "border-emerald-500/30 bg-emerald-950/30 text-emerald-200" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
-                        <span className="font-semibold">Tagged Destination: </span>
+                      <div className={`rounded-lg border p-2.5 font-mono text-xs break-all ${dark ? "border-zinc-800 bg-zinc-950 text-zinc-300" : "border-zinc-200 bg-white text-zinc-700"}`}>
+                        <span className="font-semibold text-emerald-600">Preview: </span>
                         {utmPreview}
                       </div>
                     )}
@@ -827,12 +880,12 @@ export default function HomePage() {
                   value={bulkInput}
                   onChange={(e) => setBulkInput(e.target.value)}
                   placeholder={"https://example.com/campaign-1\nhttps://example.com/campaign-2\nhttps://example.com/campaign-3"}
-                  className={`w-full rounded-xl border p-3.5 text-sm outline-none focus:ring-2 ${inputCls}`}
+                  className={`w-full rounded-lg border p-3.5 text-sm outline-none focus:ring-2 ${inputCls}`}
                 />
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="rounded-xl velo-btn-primary px-5 py-2.5 text-sm"
+                  className={`rounded-lg px-5 py-2 text-sm ${primaryBtn}`}
                 >
                   {submitting ? "Importing Links..." : "Shorten Batch (Up to 50)"}
                 </button>
@@ -840,22 +893,23 @@ export default function HomePage() {
             )}
 
             {formError && (
-              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-red-700">
                 {formError}
               </div>
             )}
 
             {latestLink && (
-              <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${dark ? "border-emerald-500/35 bg-emerald-950/20" : "border-emerald-200 bg-emerald-50/70"}`}>
+              <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${subCardBg}`}>
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Short Link Ready
                   </p>
                   <a
                     href={latestLink.shortUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="block truncate font-mono text-lg font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                    className="block truncate font-mono text-base font-bold hover:underline"
                   >
                     {latestLink.shortUrl}
                   </a>
@@ -864,14 +918,14 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => handleCopy(latestLink.shortUrl, latestLink.slug)}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      className={`rounded-lg px-3 py-1.5 text-xs ${primaryBtn}`}
                     >
                       {copiedSlug === latestLink.slug ? "Copied!" : "Copy Short Link"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRunTrace(latestLink.slug)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${btnGhost}`}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${btnGhost}`}
                     >
                       Check Health &amp; Speed
                     </button>
@@ -879,7 +933,7 @@ export default function HomePage() {
                       href={latestLink.shortUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${btnGhost}`}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${btnGhost}`}
                     >
                       Test Redirect
                     </a>
@@ -888,7 +942,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setQrLink(latestLink)}
-                  className="shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs transition hover:scale-105"
+                  className="shrink-0 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-sm transition hover:scale-105"
                   title="Open QR Code"
                 >
                   <img
@@ -902,24 +956,13 @@ export default function HomePage() {
           </section>
 
           {/* Links Directory */}
-          <section className={`rounded-2xl p-6 ${cardBg}`}>
+          <section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="mr-1 text-base font-bold">Your Links</h2>
-                {navItems.map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setStatusFilter(tab.id)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition lg:hidden ${
-                      statusFilter === tab.id
-                        ? "bg-emerald-600 text-white"
-                        : `${subCardBg} border ${muted}`
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                <h2 className="text-sm font-bold">Your Links</h2>
+                <span className={`rounded-md px-2 py-0.5 font-mono text-[11px] ${subCardBg} ${muted}`}>
+                  {visibleLinks.length}
+                </span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -935,7 +978,7 @@ export default function HomePage() {
             </div>
 
             {loadError && (
-              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
                 {loadError}
               </div>
             )}
@@ -943,26 +986,21 @@ export default function HomePage() {
             {loadingLinks ? (
               <p className={`py-12 text-center text-sm ${muted}`}>Loading links...</p>
             ) : visibleLinks.length === 0 ? (
-              <div className={`mt-5 rounded-2xl border border-dashed py-12 px-4 text-center ${dark ? "border-slate-800" : "border-slate-300 bg-slate-50/50"}`}>
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
-                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                  </svg>
-                </div>
-                <h3 className="mt-3 text-sm font-bold">Create your first branded link</h3>
+              <div className={`mt-5 rounded-xl border border-dashed py-12 px-4 text-center ${dark ? "border-zinc-800" : "border-zinc-300 bg-zinc-50/60"}`}>
+                <h3 className="text-sm font-semibold">No links yet</h3>
                 <p className={`mx-auto mt-1 max-w-sm text-xs ${muted}`}>
                   Paste any URL in the composer above to generate a cached short link with QR code and click analytics.
                 </p>
                 <button
                   type="button"
                   onClick={fillDemoLink}
-                  className="mt-4 rounded-xl border border-emerald-600/30 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                  className={`mt-4 rounded-lg border px-4 py-2 text-xs font-medium transition ${btnGhost}`}
                 >
                   Load Example Campaign Link
                 </button>
               </div>
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className={`mt-4 divide-y rounded-xl border ${dark ? "divide-zinc-800/80 border-zinc-800/80" : "divide-zinc-200/80 border-zinc-200/80"}`}>
                 {visibleLinks.map((item) => {
                   const favicon = getFaviconUrl(item.originalUrl);
                   const capPct =
@@ -973,18 +1011,16 @@ export default function HomePage() {
                   return (
                     <div
                       key={item.id}
-                      className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition sm:flex-row sm:items-center ${
-                        dark
-                          ? "border-slate-800 bg-[#0D121B] hover:border-emerald-500/40"
-                          : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm"
+                      className={`flex flex-col justify-between gap-4 p-4 transition sm:flex-row sm:items-center ${
+                        dark ? "hover:bg-zinc-900/60" : "hover:bg-zinc-50/90"
                       }`}
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                        <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${subCardBg}`}>
+                        <div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${subCardBg}`}>
                           {favicon ? (
-                            <img src={favicon} alt="" className="h-5 w-5 rounded-sm" />
+                            <img src={favicon} alt="" className="h-4 w-4 rounded-sm" />
                           ) : (
-                            <span className="text-xs font-bold uppercase text-emerald-600">
+                            <span className="text-xs font-bold uppercase text-zinc-500">
                               {getHostname(item.originalUrl).slice(0, 2)}
                             </span>
                           )}
@@ -996,7 +1032,7 @@ export default function HomePage() {
                               href={item.shortUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                              className="font-mono text-sm font-semibold hover:underline"
                             >
                               /{item.slug}
                             </a>
@@ -1008,27 +1044,33 @@ export default function HomePage() {
                               {copiedSlug === item.slug ? "Copied" : "Copy"}
                             </button>
 
-                            {item.isExpired ? (
-                              <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">
-                                {item.isClickLimitReached ? "Limit Reached" : "Expired"}
-                              </span>
-                            ) : !item.isActive ? (
-                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                                Paused
-                              </span>
-                            ) : (
-                              <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                                Active
-                              </span>
-                            )}
+                            {/* Restraint: dot-based status indicator instead of loud pastel pills */}
+                            <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium ${muted}`}>
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  item.isExpired
+                                    ? "bg-red-500"
+                                    : !item.isActive
+                                    ? "bg-amber-500"
+                                    : "bg-emerald-500"
+                                }`}
+                              />
+                              {item.isExpired
+                                ? item.isClickLimitReached
+                                  ? "Limit Reached"
+                                  : "Expired"
+                                : !item.isActive
+                                ? "Paused"
+                                : "Active"}
+                            </span>
 
                             {item.abDestinationUrl && (
-                              <span className="rounded-full bg-cyan-100 px-2 py-0.5 text-[11px] font-semibold text-cyan-800">
+                              <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${subCardBg} ${muted}`}>
                                 A/B {item.abSplitPercent}/{100 - item.abSplitPercent}
                               </span>
                             )}
                             {item.utm.utmCampaign && (
-                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                              <span className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] ${subCardBg} ${muted}`}>
                                 utm:{item.utm.utmCampaign}
                               </span>
                             )}
@@ -1036,7 +1078,7 @@ export default function HomePage() {
 
                           <p className={`mt-1 truncate text-xs ${muted}`} title={item.destinationUrl}>
                             {item.title ? (
-                              <strong className={dark ? "text-slate-200" : "text-slate-800"}>
+                              <strong className={dark ? "text-zinc-200" : "text-zinc-800"}>
                                 {item.title} |{" "}
                               </strong>
                             ) : null}
@@ -1051,7 +1093,7 @@ export default function HomePage() {
                             {capPct !== null && (
                               <div className="flex items-center gap-1.5">
                                 <span>Limit: {item.clicks}/{item.maxClicks}</span>
-                                <div className={`h-1.5 w-16 overflow-hidden rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
+                                <div className={`h-1.5 w-16 overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-200"}`}>
                                   <div
                                     className={`h-full ${capPct >= 100 ? "bg-red-500" : "bg-emerald-500"}`}
                                     style={{ width: `${capPct}%` }}
@@ -1063,14 +1105,15 @@ export default function HomePage() {
                         </div>
                       </div>
 
+                      {/* Calm, neutral action bar (color appears only on hover for destructive actions) */}
                       <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
                         <button
                           type="button"
                           onClick={() => handleOpenAnalytics(item.slug)}
-                          className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${btnGhost}`}
                         >
-                          <span>{item.clicks}</span>
-                          <span className="font-normal">clicks</span>
+                          <span className="font-mono">{item.clicks}</span>
+                          <span className={`font-normal ${muted}`}>clicks</span>
                         </button>
 
                         <button
@@ -1102,7 +1145,7 @@ export default function HomePage() {
                           type="button"
                           disabled={busySlug === item.slug}
                           onClick={() => handleToggleActive(item)}
-                          className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost} hover:border-amber-300 hover:text-amber-700`}
                         >
                           {item.isActive ? "Pause" : "Resume"}
                         </button>
@@ -1111,7 +1154,7 @@ export default function HomePage() {
                           type="button"
                           disabled={busySlug === item.slug}
                           onClick={() => handleDelete(item.slug)}
-                          className="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost} hover:border-red-300 hover:text-red-600`}
                         >
                           Delete
                         </button>
@@ -1127,11 +1170,11 @@ export default function HomePage() {
 
       {/* Link Health & Redirect Speed Inspector Modal */}
       {traceData && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
           <div className={`w-full max-w-lg rounded-2xl p-6 shadow-2xl ${cardBg}`}>
             <div className="flex items-center justify-between border-b border-inherit pb-3">
               <div>
-                <h3 className="text-base font-bold">Link Health &amp; Redirect Inspector</h3>
+                <h3 className="text-sm font-bold">Link Health &amp; Redirect Inspector</h3>
                 <p className={`font-mono text-xs ${muted}`}>/{traceData.slug}</p>
               </div>
               <button type="button" onClick={() => setTraceData(null)} className={`rounded-lg border px-2.5 py-1 text-xs ${btnGhost}`}>
@@ -1148,7 +1191,7 @@ export default function HomePage() {
               </div>
               <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
                 <p className={`text-[11px] uppercase ${muted}`}>Lookup Latency</p>
-                <p className={`mt-1 font-mono text-lg font-bold ${dark ? "text-white" : "text-slate-900"}`}>{traceData.lookupMs} ms</p>
+                <p className="mt-1 font-mono text-lg font-bold">{traceData.lookupMs} ms</p>
               </div>
               <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
                 <p className={`text-[11px] uppercase ${muted}`}>Destination Status</p>
@@ -1179,7 +1222,7 @@ export default function HomePage() {
                 type="button"
                 disabled={tracingSlug === traceData.slug}
                 onClick={() => handleRunTrace(traceData.slug)}
-                className="rounded-xl velo-btn-primary px-4 py-2 text-xs"
+                className={`rounded-lg px-4 py-2 text-xs ${primaryBtn}`}
               >
                 {tracingSlug === traceData.slug ? "Checking..." : "Re-run Check"}
               </button>
@@ -1190,11 +1233,11 @@ export default function HomePage() {
 
       {/* Click Analytics Modal + CSV Export */}
       {(loadingAnalytics || analyticsData) && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
           <div className={`max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl p-6 shadow-2xl ${cardBg}`}>
             <div className="flex items-center justify-between border-b border-inherit pb-3">
               <div>
-                <h3 className="text-base font-bold">
+                <h3 className="text-sm font-bold">
                   Click Analytics {analyticsData ? `/${analyticsData.link.slug}` : ""}
                 </h3>
                 {analyticsData?.link.title && <p className={`text-xs ${muted}`}>{analyticsData.link.title}</p>}
@@ -1204,7 +1247,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => handleExportCsv(analyticsData)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700"
+                    className={`rounded-lg px-3 py-1 text-xs ${primaryBtn}`}
                   >
                     Export CSV
                   </button>
@@ -1235,8 +1278,8 @@ export default function HomePage() {
                 </div>
 
                 {analyticsData.link.abDestinationUrl && (
-                  <div className={`rounded-xl border p-4 ${dark ? "border-cyan-500/30 bg-cyan-950/20" : "border-cyan-200 bg-cyan-50"}`}>
-                    <h4 className="text-xs font-semibold uppercase text-cyan-700 dark:text-cyan-400">
+                  <div className={`rounded-xl border p-4 ${subCardBg}`}>
+                    <h4 className={`text-xs font-semibold uppercase ${muted}`}>
                       A/B Traffic Split ({analyticsData.link.abSplitPercent}% A / {100 - analyticsData.link.abSplitPercent}% B)
                     </h4>
                     <div className="mt-2 grid grid-cols-2 gap-3">
@@ -1245,7 +1288,7 @@ export default function HomePage() {
                         return (
                           <div key={v} className={`rounded-lg p-3 ${cardBg}`}>
                             <p className={`text-xs ${muted}`}>Variant {v}</p>
-                            <p className="text-xl font-bold text-emerald-600">{hit} clicks</p>
+                            <p className="text-xl font-bold">{hit} clicks</p>
                           </div>
                         );
                       })}
@@ -1262,15 +1305,15 @@ export default function HomePage() {
                       {analyticsData.dailyClicks.map((d) => (
                         <div key={d.date} className="flex items-center gap-3 text-xs">
                           <span className={`w-24 font-mono ${muted}`}>{d.date}</span>
-                          <div className={`h-2.5 flex-1 rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
+                          <div className={`h-2 flex-1 rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-200"}`}>
                             <div
-                              className="h-2.5 rounded-full bg-emerald-500"
+                              className="h-2 rounded-full bg-emerald-500"
                               style={{
                                 width: `${Math.max(8, Math.round((d.count / Math.max(1, analyticsData.totalClicks)) * 100))}%`,
                               }}
                             />
                           </div>
-                          <span className="w-8 text-right font-semibold">{d.count}</span>
+                          <span className="w-8 text-right font-mono font-semibold">{d.count}</span>
                         </div>
                       ))}
                     </div>
@@ -1292,7 +1335,7 @@ export default function HomePage() {
                           {section.rows.map((r) => (
                             <li key={r.label} className="flex justify-between gap-2">
                               <span className="truncate">{r.label}</span>
-                              <span className="font-semibold text-emerald-600">{r.count}</span>
+                              <span className="font-mono font-semibold">{r.count}</span>
                             </li>
                           ))}
                         </ul>
@@ -1308,11 +1351,11 @@ export default function HomePage() {
 
       {/* QR Code Modal */}
       {qrLink && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
           <div className={`w-full max-w-sm rounded-2xl p-6 text-center shadow-2xl ${cardBg}`}>
-            <h3 className="text-base font-bold">QR Code for /{qrLink.slug}</h3>
+            <h3 className="text-sm font-bold">QR Code for /{qrLink.slug}</h3>
             <p className={`mt-1 truncate font-mono text-xs ${muted}`}>{qrLink.shortUrl}</p>
-            <div className="mx-auto my-5 inline-block rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+            <div className="mx-auto my-5 inline-block rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrLink.shortUrl)}`}
                 alt={`QR code for ${qrLink.shortUrl}`}
@@ -1325,11 +1368,11 @@ export default function HomePage() {
                 download={`velo-${qrLink.slug}-qr.png`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-xl velo-btn-primary px-4 py-2 text-xs"
+                className={`rounded-lg px-4 py-2 text-xs ${primaryBtn}`}
               >
                 Download PNG
               </a>
-              <button type="button" onClick={() => setQrLink(null)} className={`rounded-xl border px-4 py-2 text-xs font-semibold ${btnGhost}`}>
+              <button type="button" onClick={() => setQrLink(null)} className={`rounded-lg border px-4 py-2 text-xs font-medium ${btnGhost}`}>
                 Close
               </button>
             </div>
@@ -1339,9 +1382,9 @@ export default function HomePage() {
 
       {/* Edit Link Modal */}
       {editingLink && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
           <form onSubmit={handleSaveEdit} className={`w-full max-w-md space-y-4 rounded-2xl p-6 shadow-2xl ${cardBg}`}>
-            <h3 className="text-base font-bold">Edit /{editingLink.slug}</h3>
+            <h3 className="text-sm font-bold">Edit /{editingLink.slug}</h3>
             <div>
               <label className={`block text-xs font-medium ${muted}`}>Link Title</label>
               <input type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
@@ -1361,10 +1404,10 @@ export default function HomePage() {
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingLink(null)} className={`rounded-xl border px-4 py-2 text-xs font-semibold ${btnGhost}`}>
+              <button type="button" onClick={() => setEditingLink(null)} className={`rounded-lg border px-4 py-2 text-xs font-medium ${btnGhost}`}>
                 Cancel
               </button>
-              <button type="submit" disabled={savingEdit} className="rounded-xl velo-btn-primary px-4 py-2 text-xs">
+              <button type="submit" disabled={savingEdit} className={`rounded-lg px-4 py-2 text-xs ${primaryBtn}`}>
                 {savingEdit ? "Saving..." : "Save Changes"}
               </button>
             </div>
@@ -1374,7 +1417,7 @@ export default function HomePage() {
 
       {/* Floating Toast */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl">
+        <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-medium text-white shadow-xl ring-1 ring-white/10">
           {toast}
         </div>
       )}
