@@ -16,16 +16,22 @@ import {
   updateShortUrl,
 } from "../api";
 
-function isValidHttpUrl(value: string): boolean {
+function toSafeUrl(value: string): URL | null {
   const trimmed = value.trim();
-  if (!trimmed) return false;
+  if (!trimmed) return null;
   const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
-    const parsed = new URL(candidate);
-    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.includes(".");
+    return new URL(candidate);
   } catch {
-    return false;
+    return null;
   }
+}
+function isValidHttpUrl(value: string): boolean {
+  const parsed = toSafeUrl(value);
+  if (!parsed) return false;
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+  const parts = parsed.hostname.split(".").filter(Boolean);
+  return parts.length >= 2 && parts[parts.length - 1].length >= 2;
 }
 
 function getHostname(rawUrl: string): string {
@@ -496,30 +502,9 @@ export default function HomePage() {
 
   const sidebarContent = (
     <>
-      {/* Brand Header + Close Button */}
-      <div className={`flex h-20 items-center justify-between px-5 border-b ${dark ? "border-zinc-800/90" : "border-zinc-200/80"}`}>
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-sm">
-            <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#34D399" />
-                  <stop offset="100%" stopColor="#22D3EE" />
-                </linearGradient>
-              </defs>
-              <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloMark)" />
-            </svg>
-          </div>
-          <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-1.5">
-              <span className="text-base font-extrabold tracking-tight">Velo</span>
-              <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${dark ? "bg-emerald-500/15 text-emerald-400" : "bg-emerald-100 text-emerald-800"}`}>
-                Cloud
-              </span>
-            </div>
-            <span className={`block truncate text-[11px] font-medium ${muted}`}>Link Infrastructure</span>
-          </div>
-        </div>
+            {/* Minimal Sidebar Header + Close Button */}
+      <div className={`flex h-16 items-center justify-between px-5 border-b ${dark ? "border-zinc-800/90" : "border-zinc-200/80"}`}>
+        <span className={`text-xs font-bold uppercase tracking-wider ${muted}`}>Navigation</span>
         <button
           type="button"
           onClick={() => {
@@ -2009,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
