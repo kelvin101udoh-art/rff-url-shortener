@@ -1,12 +1,17 @@
-﻿import dotenv from "dotenv";
+﻿import crypto from "crypto";
+import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { db } from "./db/knex";
 import { urlCache } from "./services/cache";
 import { createUrlRateLimiter } from "./middleware/rate-limiter";
 import {
   buildDestinationUrl,
   generateSlug,
+  hashVisitorIp,
+  parseDeviceAndBrowser,
+  parseReferrerHost,
   validateCustomSlug,
   validateUrl,
 } from "./utils/url-utils";
@@ -14,8 +19,18 @@ import {
 dotenv.config();
 
 export const app = express();
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "16kb" }));
+
+// Request ID tracing middleware
+app.use((req, res, next) => {
+  const reqId = (req.headers["x-request-id"] as string) || crypto.randomUUID();
+  res.setHeader("X-Request-Id", reqId);
+  next();
+});
 
 const BASE_URL = process.env.SHORT_BASE_URL || "http://localhost:8000";
 
@@ -25,6 +40,8 @@ function formatUrlRecord(row: any) {
   return {
     id: row.id,
     slug: row.slug,
+    title: row.title ?? null,
+    isActive: row.is_active ?? true,
     shortUrl: `${BASE_URL}/${row.slug}`,
     originalUrl: row.original_url,
     destinationUrl: row.destination_url,
@@ -39,22 +56,29 @@ function formatUrlRecord(row: any) {
     isExpired,
     clicks: row.clicks,
     lastClickedAt: row.last_clicked_at,
-    createdAt: row.created_at,
+    createdAt: row.createdAt,
   };
 }
 
 app.get("/", (_req, res) => {
-  res.json({ service: "url-shortener", status: "ok" });
+  res.json({ service: "url-shortener", version: "2.0.0", status: "ok" });
 });
 
-app.get("/health", (_req, res) => {
-  res.json({ status: "ok", cache: urlCache.getStats() });
+app.get("/health", async (_req, res) => {
+  try {
+    await db.raw("SELECT 1");
+    res.json({ status: "ok", db: "connected", cache: urlCache.getStats() });
+  } catch {
+    res.status(503).json({ status: "degraded", db: "disconnected" });
+  }
 });
 
+// Create Short URL
 app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
   try {
     const {
       url,
+      title,
       customSlug,
       expiresAt,
       utmSource,
@@ -64,22 +88,24 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
       utmContent,
     } = req.body ?? {};
 
-    if (!url || typeof url !== "string" || !validateUrl(url)) {
-      return res.status(400).json({
-        error: "Please provide a valid URL starting with http:// or https://.",
+    if (!url || typeof url !== "string" || !validateUrl(url, BASE_URL)) {
+      res.status(400).json({
+        error:
+          "Please provide a valid public http:// or https:// URL (private IPs and self-loops are blocked).",
       });
+      return;
     }
 
     let parsedExpiresAt: Date | null = null;
     if (expiresAt) {
       parsedExpiresAt = new Date(expiresAt);
       if (Number.isNaN(parsedExpiresAt.getTime())) {
-        return res.status(400).json({ error: "Invalid expiration date format." });
+        res.status(400).json({ error: "Invalid expiration date format." });
+        return;
       }
       if (parsedExpiresAt.getTime() <= Date.now()) {
-        return res
-          .status(400)
-          .json({ error: "Expiration date must be in the future." });
+        res.status(400).json({ error: "Expiration date must be in the future." });
+        return;
       }
     }
 
@@ -87,14 +113,16 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
     if (customSlug && typeof customSlug === "string" && customSlug.trim()) {
       const slugError = validateCustomSlug(customSlug);
       if (slugError) {
-        return res.status(400).json({ error: slugError });
+        res.status(400).json({ error: slugError });
+        return;
       }
       slug = customSlug.trim();
       const existing = await db("short_urls").where({ slug }).first();
       if (existing) {
-        return res
+        res
           .status(409)
           .json({ error: `The custom slug "${slug}" is already taken.` });
+        return;
       }
     } else {
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -106,9 +134,10 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
         }
       }
       if (!slug) {
-        return res
+        res
           .status(500)
           .json({ error: "Failed to generate a unique slug. Please retry." });
+        return;
       }
     }
 
@@ -123,6 +152,8 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
     const [created] = await db("short_urls")
       .insert({
         slug,
+        title: typeof title === "string" && title.trim() ? title.trim().slice(0, 120) : null,
+        is_active: true,
         original_url: url.trim(),
         destination_url: destinationUrl,
         utm_source: utmSource?.trim() || null,
@@ -140,66 +171,265 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
       expiresAt: created.expires_at,
     });
 
-    return res.status(201).json({ data: formatUrlRecord(created) });
+    res.status(201).json({ data: formatUrlRecord(created) });
   } catch (err: any) {
     if (err?.code === "23505") {
-      return res.status(409).json({ error: "That custom slug is already taken." });
+      res.status(409).json({ error: "That custom slug is already taken." });
+      return;
     }
     console.error("POST /api/urls error:", err);
-    return res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
-app.get("/api/urls", async (_req, res) => {
+// List Short URLs (with pagination, status filter, and search)
+app.get("/api/urls", async (req, res) => {
   try {
-    const rows = await db("short_urls").select("*").orderBy("created_at", "desc");
-    return res.json({
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
+    const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+    const status = typeof req.query.status === "string" ? req.query.status : "all";
+
+    const query = db("short_urls");
+    if (search) {
+      query.where((qb) => {
+        qb.whereILike("slug", `%${search}%`)
+          .orWhereILike("original_url", `%${search}%`)
+          .orWhereILike("title", `%${search}%`)
+          .orWhereILike("utm_campaign", `%${search}%`);
+      });
+    }
+    if (status === "paused") {
+      query.andWhere("is_active", false);
+    } else if (status === "expired") {
+      query.whereNotNull("expires_at").andWhere("expires_at", "<=", db.fn.now());
+    } else if (status === "active") {
+      query
+        .andWhere("is_active", true)
+        .andWhere((qb) => qb.whereNull("expires_at").orWhere("expires_at", ">", db.fn.now()));
+    }
+
+    const [{ count }] = await query.clone().count("* as count");
+    const rows = await query
+      .select("*")
+      .orderBy("createdAt", "desc")
+      .limit(limit)
+      .offset((page - 1) * limit);
+
+    res.json({
       data: rows.map(formatUrlRecord),
+      pagination: {
+        page,
+        limit,
+        total: Number(count),
+        totalPages: Math.max(1, Math.ceil(Number(count) / limit)),
+      },
       cache: urlCache.getStats(),
     });
   } catch (err) {
     console.error("GET /api/urls error:", err);
-    return res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
+// Get Single Short URL
 app.get("/api/urls/:slug", async (req, res) => {
   try {
     const row = await db("short_urls").where({ slug: req.params.slug }).first();
     if (!row) {
-      return res.status(404).json({ error: "Short URL not found." });
+      res.status(404).json({ error: "Short URL not found." });
+      return;
     }
-    return res.json({ data: formatUrlRecord(row) });
+    res.json({ data: formatUrlRecord(row) });
   } catch (err) {
     console.error("GET /api/urls/:slug error:", err);
-    return res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
+// Dynamic Link Update (PATCH) with immediate LRU cache invalidation
+app.patch("/api/urls/:slug", async (req, res) => {
+  try {
+    const existing = await db("short_urls").where({ slug: req.params.slug }).first();
+    if (!existing) {
+      res.status(404).json({ error: "Short URL not found." });
+      return;
+    }
+
+    const { url, title, isActive, expiresAt, utmSource, utmMedium, utmCampaign, utmTerm, utmContent } =
+      req.body ?? {};
+
+    const nextOriginalUrl = url !== undefined ? String(url).trim() : existing.original_url;
+    if (url !== undefined && !validateUrl(nextOriginalUrl, BASE_URL)) {
+      res.status(400).json({
+        error: "Please provide a valid public http:// or https:// URL.",
+      });
+      return;
+    }
+
+    let nextExpiresAt = existing.expires_at;
+    if (expiresAt === null || expiresAt === "") {
+      nextExpiresAt = null;
+    } else if (expiresAt !== undefined) {
+      const parsed = new Date(expiresAt);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        res.status(400).json({ error: "Expiration date must be a valid future date." });
+        return;
+      }
+      nextExpiresAt = parsed.toISOString();
+    }
+
+    const nextUtm = {
+      utmSource: utmSource !== undefined ? utmSource?.trim() || null : existing.utm_source,
+      utmMedium: utmMedium !== undefined ? utmMedium?.trim() || null : existing.utm_medium,
+      utmCampaign: utmCampaign !== undefined ? utmCampaign?.trim() || null : existing.utm_campaign,
+      utmTerm: utmTerm !== undefined ? utmTerm?.trim() || null : existing.utm_term,
+      utmContent: utmContent !== undefined ? utmContent?.trim() || null : existing.utm_content,
+    };
+
+    const nextDestinationUrl = buildDestinationUrl(nextOriginalUrl, {
+      utmSource: nextUtm.utmSource ?? undefined,
+      utmMedium: nextUtm.utmMedium ?? undefined,
+      utmCampaign: nextUtm.utmCampaign ?? undefined,
+      utmTerm: nextUtm.utmTerm ?? undefined,
+      utmContent: nextUtm.utmContent ?? undefined,
+    });
+
+    const nextIsActive = typeof isActive === "boolean" ? isActive : existing.is_active;
+
+    const [updated] = await db("short_urls")
+      .where({ slug: req.params.slug })
+      .update({
+        title: title !== undefined ? (title?.trim()?.slice(0, 120) || null) : existing.title,
+        is_active: nextIsActive,
+        original_url: nextOriginalUrl,
+        destination_url: nextDestinationUrl,
+        utm_source: nextUtm.utmSource,
+        utm_medium: nextUtm.utmMedium,
+        utm_campaign: nextUtm.utmCampaign,
+        utm_term: nextUtm.utmTerm,
+        utm_content: nextUtm.utmContent,
+        expires_at: nextExpiresAt,
+      })
+      .returning("*");
+
+    // Keep LRU cache strictly consistent
+    urlCache.delete(updated.slug);
+    if (updated.is_active) {
+      urlCache.set(updated.slug, {
+        slug: updated.slug,
+        destinationUrl: updated.destination_url,
+        expiresAt: updated.expires_at,
+      });
+    }
+
+    res.json({ data: formatUrlRecord(updated) });
+  } catch (err) {
+    console.error("PATCH /api/urls/:slug error:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+});
+
+// Rich Per-Link Analytics Endpoint
+app.get("/api/urls/:slug/analytics", async (req, res) => {
+  try {
+    const link = await db("short_urls").where({ slug: req.params.slug }).first();
+    if (!link) {
+      res.status(404).json({ error: "Short URL not found." });
+      return;
+    }
+
+    const [uniqueRow, byDevice, byBrowser, byReferrer, dailyTimeline] = await Promise.all([
+      db("click_events")
+        .where({ short_url_id: link.id })
+        .countDistinct("ip_hash as uniqueVisitors")
+        .first(),
+      db("click_events")
+        .where({ short_url_id: link.id })
+        .select("device_type as label")
+        .count("* as count")
+        .groupBy("device_type")
+        .orderBy("count", "desc"),
+      db("click_events")
+        .where({ short_url_id: link.id })
+        .select("browser as label")
+        .count("* as count")
+        .groupBy("browser")
+        .orderBy("count", "desc"),
+      db("click_events")
+        .where({ short_url_id: link.id })
+        .select("referrer as label")
+        .count("* as count")
+        .groupBy("referrer")
+        .orderBy("count", "desc")
+        .limit(10),
+      db("click_events")
+        .where({ short_url_id: link.id })
+        .andWhere("clicked_at", ">=", db.raw("NOW() - INTERVAL '7 days'"))
+        .select(db.raw("TO_CHAR(DATE_TRUNC('day', clicked_at), 'YYYY-MM-DD') as date"))
+        .count("* as count")
+        .groupByRaw("DATE_TRUNC('day', clicked_at)")
+        .orderByRaw("DATE_TRUNC('day', clicked_at) ASC"),
+    ]);
+
+    res.json({
+      data: {
+        link: formatUrlRecord(link),
+        totalClicks: link.clicks,
+        uniqueVisitors: Number(uniqueRow?.uniqueVisitors || 0),
+        devices: byDevice.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        browsers: byBrowser.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        referrers: byReferrer.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        dailyClicks: dailyTimeline.map((r: any) => ({ date: r.date, count: Number(r.count) })),
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/urls/:slug/analytics error:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+});
+
+// Delete Short URL
 app.delete("/api/urls/:slug", async (req, res) => {
   try {
-    const deleted = await db("short_urls")
-      .where({ slug: req.params.slug })
-      .del();
+    const deleted = await db("short_urls").where({ slug: req.params.slug }).del();
     if (!deleted) {
-      return res.status(404).json({ error: "Short URL not found." });
+      res.status(404).json({ error: "Short URL not found." });
+      return;
     }
     urlCache.delete(req.params.slug);
-    return res.status(204).send();
+    res.status(204).send();
   } catch (err) {
     console.error("DELETE /api/urls/:slug error:", err);
-    return res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
+// High-Performance Cached Redirect + Non-Blocking Analytics Event Logging
 app.get("/:slug", async (req, res) => {
   const { slug } = req.params;
+  const referrer = parseReferrerHost(req.get("referer"));
+  const { deviceType, browser } = parseDeviceAndBrowser(req.get("user-agent") || "");
+  const ipHash = hashVisitorIp(req.ip || req.socket.remoteAddress || "unknown");
 
   const trackClickAsync = () => {
     db("short_urls")
       .where({ slug })
       .increment("clicks", 1)
       .update({ last_clicked_at: db.fn.now() })
+      .returning("id")
+      .then((rows) => {
+        const shortUrlId = rows?.[0]?.id;
+        if (shortUrlId) {
+          return db("click_events").insert({
+            short_url_id: shortUrlId,
+            referrer,
+            device_type: deviceType,
+            browser,
+            ip_hash: ipHash,
+          });
+        }
+      })
       .catch((err) => console.error("Async click tracking failed:", err));
   };
 
@@ -208,17 +438,25 @@ app.get("/:slug", async (req, res) => {
     if (cached) {
       res.setHeader("X-Cache", "HIT");
       trackClickAsync();
-      return res.redirect(302, cached.destinationUrl);
+      res.redirect(302, cached.destinationUrl);
+      return;
     }
 
     const row = await db("short_urls").where({ slug }).first();
     if (!row) {
-      return res.status(404).json({ error: "Short URL not found." });
+      res.status(404).json({ error: "Short URL not found." });
+      return;
+    }
+
+    if (!row.is_active) {
+      res.status(410).json({ error: "This short link has been paused." });
+      return;
     }
 
     if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
       urlCache.delete(slug);
-      return res.status(410).json({ error: "This short link has expired." });
+      res.status(410).json({ error: "This short link has expired." });
+      return;
     }
 
     urlCache.set(row.slug, {
@@ -229,16 +467,24 @@ app.get("/:slug", async (req, res) => {
 
     res.setHeader("X-Cache", "MISS");
     trackClickAsync();
-    return res.redirect(302, row.destination_url);
+    res.redirect(302, row.destination_url);
   } catch (err) {
     console.error("GET /:slug error:", err);
-    return res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
 const PORT = process.env.PORT || 8000;
 if (require.main === module) {
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`server has started on port ${PORT}`);
   });
+
+  const shutdown = () => {
+    server.close(() => {
+      db.destroy().finally(() => process.exit(0));
+    });
+  };
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
 }

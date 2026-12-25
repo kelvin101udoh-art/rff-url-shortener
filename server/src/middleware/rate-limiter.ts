@@ -3,7 +3,7 @@
 export function createRateLimiter(maxRequests = 60, windowMs = 60_000) {
   const hits = new Map<string, number[]>();
 
-  return (req: Request, res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const key = req.ip || req.socket.remoteAddress || "unknown";
     const now = Date.now();
     const windowStart = now - windowMs;
@@ -13,9 +13,10 @@ export function createRateLimiter(maxRequests = 60, windowMs = 60_000) {
     if (timestamps.length >= maxRequests) {
       const retryAfterSec = Math.ceil((timestamps[0] + windowMs - now) / 1000);
       res.setHeader("Retry-After", String(Math.max(1, retryAfterSec)));
-      return res.status(429).json({
+      res.status(429).json({
         error: "Too many requests. Please wait a moment before shortening more links.",
       });
+      return;
     }
 
     timestamps.push(now);
