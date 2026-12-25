@@ -17,9 +17,12 @@ import {
 } from "../api";
 
 function isValidHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
-    const parsed = new URL(value.trim());
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
+    const parsed = new URL(candidate);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.includes(".");
   } catch {
     return false;
   }
@@ -260,7 +263,7 @@ export default function HomePage() {
     setFormError(null);
 
     if (!isValidHttpUrl(url)) {
-      setFormError("Please enter a valid destination URL starting with http:// or https://.");
+      setFormError("Please enter a valid destination URL or domain (e.g., school.com or https://school.com).");
       return;
     }
     if (mode === "ab" && !isValidHttpUrl(abUrl)) {
@@ -547,7 +550,7 @@ export default function HomePage() {
           </div>
           <div className="space-y-1 pl-2">
             {[
-              { id: "all" as const, label: "Branded Links", count: links.length },
+              { id: "all" as const, label: "All Links", count: links.length },
               { id: "active" as const, label: "Active", count: activeCount },
               { id: "paused" as const, label: "Paused", count: links.filter((l) => !l.isActive && !l.isExpired).length },
               { id: "expired" as const, label: "Expired", count: links.filter((l) => l.isExpired).length },
@@ -780,7 +783,7 @@ export default function HomePage() {
                 </div>
               )}
               <div className="leading-tight">
-                <h1 className="text-lg font-extrabold tracking-tight">Branded Links</h1>
+                <h1 className="text-lg font-extrabold tracking-tight">Velo</h1>
                 <p className={`hidden sm:block text-xs ${muted}`}>
                   Manage short links, A/B splits, and real-time click analytics.
                 </p>
@@ -2006,6 +2009,8 @@ export default function HomePage() {
     </div>
   );
 }
+
+
 
 
 
