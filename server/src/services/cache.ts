@@ -1,4 +1,5 @@
 ﻿export interface CachedUrlEntry {
+  webhookUrl?: string | null;
   slug: string;
   destinationUrl: string;
   abDestinationUrl?: string | null;
@@ -14,6 +15,7 @@ interface InternalEntry {
 }
 
 export interface CacheStats {
+  webhookUrl?: string | null;
   size: number;
   maxSize: number;
   hits: number;
@@ -32,6 +34,7 @@ export class LruUrlCache {
   ) {}
 
   get(slug: string): CachedUrlEntry | null {
+  webhookUrl?: string | null;
     const entry = this.store.get(slug);
     if (!entry) {
       this.misses++;
@@ -60,6 +63,7 @@ export class LruUrlCache {
   }
 
   set(slug: string, value: CachedUrlEntry): void {
+  webhookUrl?: string | null;
     const now = Date.now();
     let ttlMs = this.defaultTtlMs;
 
@@ -120,4 +124,5 @@ export class LruUrlCache {
 }
 
 export const urlCache = new LruUrlCache();
+
 
