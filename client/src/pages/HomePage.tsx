@@ -980,31 +980,117 @@ export default function HomePage() {
                     })}
                   </section>
 
-                  <section className={`rounded-xl p-6 ${cardBg}`}>
-                    <h3 className="text-sm font-bold">Top Performing Links</h3>
-                    <div className="mt-4 overflow-x-auto">
+                                    <section className={`overflow-hidden rounded-2xl border-t-4 border-t-indigo-500 ${cardBg}`}>
+                    <div
+                      className={`flex items-center justify-between border-b px-6 py-4 ${
+                        dark ? "border-slate-800 bg-slate-900/50" : "border-slate-200/80 bg-slate-50/70"
+                      }`}
+                    >
+                      <div>
+                        <h3 className="text-sm font-bold tracking-tight">Top Performing Links</h3>
+                        <p className={`mt-0.5 text-xs ${muted}`}>
+                          Ranked by verified click volume across your workspace.
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                          dark
+                            ? "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30"
+                            : "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
+                        }`}
+                      >
+                        Top {workspaceAnalytics.topLinks.length}
+                      </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
                         <thead>
-                          <tr className={`border-b ${dark ? "border-zinc-800 text-zinc-400" : "border-zinc-200 text-zinc-500"}`}>
-                            <th className="pb-2.5 font-semibold">Short Link</th>
-                            <th className="pb-2.5 font-semibold">Destination</th>
-                            <th className="pb-2.5 font-semibold text-right">Clicks</th>
-                            <th className="pb-2.5 font-semibold text-right">Inspect</th>
+                          <tr
+                            className={`border-b text-[11px] uppercase tracking-wider ${
+                              dark
+                                ? "border-slate-800 bg-slate-900/30 text-slate-400"
+                                : "border-slate-200/80 bg-slate-50/90 text-slate-500"
+                            }`}
+                          >
+                            <th className="py-3 pl-6 pr-3 font-semibold w-12">Rank</th>
+                            <th className="py-3 px-3 font-semibold">Short Link</th>
+                            <th className="py-3 px-3 font-semibold">Destination</th>
+                            <th className="py-3 px-3 font-semibold text-right">Clicks</th>
+                            <th className="py-3 pl-3 pr-6 font-semibold text-right">Inspect</th>
                           </tr>
                         </thead>
-                        <tbody className={`divide-y ${dark ? "divide-zinc-800/80" : "divide-zinc-100"}`}>
-                          {workspaceAnalytics.topLinks.map((item) => (
-                            <tr key={item.id}>
-                              <td className="py-3 font-mono font-semibold text-emerald-600">/{item.slug}</td>
-                              <td className={`py-3 max-w-md truncate ${muted}`}>{item.destinationUrl}</td>
-                              <td className="py-3 text-right font-mono font-bold">{item.clicks}</td>
-                              <td className="py-3 text-right">
+                        <tbody className={`divide-y ${dark ? "divide-slate-800/80" : "divide-slate-100"}`}>
+                          {workspaceAnalytics.topLinks.map((item, idx) => (
+                            <tr
+                              key={item.id}
+                              className={`transition-colors ${
+                                dark ? "hover:bg-slate-800/40" : "hover:bg-emerald-50/40"
+                              }`}
+                            >
+                              <td className="py-3.5 pl-6 pr-3">
+                                <span
+                                  className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
+                                    idx === 0
+                                      ? dark
+                                        ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40"
+                                        : "bg-amber-100 text-amber-800 ring-1 ring-amber-300"
+                                      : idx === 1
+                                        ? dark
+                                          ? "bg-slate-700 text-slate-200"
+                                          : "bg-slate-200 text-slate-700"
+                                        : idx === 2
+                                          ? dark
+                                            ? "bg-orange-500/20 text-orange-300"
+                                            : "bg-orange-100 text-orange-800"
+                                          : dark
+                                            ? "bg-slate-800/80 text-slate-400"
+                                            : "bg-slate-100 text-slate-500"
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-3">
+                                <span
+                                  className={`inline-flex items-center rounded-md px-2.5 py-1 font-mono text-xs font-semibold ${
+                                    dark
+                                      ? "bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/25"
+                                      : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                                  }`}
+                                >
+                                  {`${import.meta.env.VITE_DISPLAY_DOMAIN || "velo.sh"}/${item.slug}`}
+                                </span>
+                              </td>
+                              <td className={`py-3.5 px-3 max-w-md truncate ${muted}`}>
+                                {item.destinationUrl}
+                              </td>
+                              <td className="py-3.5 px-3 text-right">
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
+                                    item.clicks > 0
+                                      ? dark
+                                        ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30"
+                                        : "bg-sky-50 text-sky-700 ring-1 ring-sky-200"
+                                      : dark
+                                        ? "bg-slate-800 text-slate-400"
+                                        : "bg-slate-100 text-slate-500"
+                                  }`}
+                                >
+                                  {item.clicks}
+                                </span>
+                              </td>
+                              <td className="py-3.5 pl-3 pr-6 text-right">
                                 <button
                                   type="button"
                                   onClick={() => handleOpenAnalytics(item.slug)}
-                                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${btnGhost}`}
+                                  className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition ${
+                                    dark
+                                      ? "border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20"
+                                      : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                                  }`}
                                 >
-                                  Details
+                                  Details →
                                 </button>
                               </td>
                             </tr>
@@ -2126,6 +2212,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
