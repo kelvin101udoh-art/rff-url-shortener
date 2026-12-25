@@ -211,19 +211,19 @@ export default function HomePage() {
     setFormError(null);
 
     if (!isValidHttpUrl(url)) {
-      setFormError("Please enter a valid public URL starting with http:// or https://.");
+      setFormError("Please enter a valid destination URL starting with http:// or https://.");
       return;
     }
     if (mode === "ab" && !isValidHttpUrl(abUrl)) {
-      setFormError("Please provide a valid Variant B destination URL for A/B testing.");
+      setFormError("Please enter a valid Variant B destination URL for A/B split testing.");
       return;
     }
     if (customSlug.trim() && !/^[a-zA-Z0-9_-]{3,32}$/.test(customSlug.trim())) {
-      setFormError("Custom slug must be 3–32 characters (letters, numbers, hyphens, underscores).");
+      setFormError("Custom alias must be 3 to 32 characters using letters, numbers, hyphens, or underscores.");
       return;
     }
     if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) {
-      setFormError("Expiration date/time must be in the future.");
+      setFormError("Expiration date and time must be in the future.");
       return;
     }
 
@@ -260,7 +260,7 @@ export default function HomePage() {
       showToast(`Created /${data.slug}`);
       await loadLinks();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not shorten URL.");
+      setFormError(err instanceof Error ? err.message : "Could not create short link.");
     } finally {
       setSubmitting(false);
     }
@@ -274,7 +274,7 @@ export default function HomePage() {
       .map((line) => line.trim())
       .filter(Boolean);
     if (urls.length === 0) {
-      setFormError("Paste at least one URL (one per line).");
+      setFormError("Paste at least one destination URL (one per line).");
       return;
     }
     setSubmitting(true);
@@ -282,12 +282,12 @@ export default function HomePage() {
       const res = await bulkCreateShortUrls(urls);
       setBulkInput("");
       showToast(
-        `Created ${res.summary.created}/${res.summary.requested} links` +
+        `Created ${res.summary.created} of ${res.summary.requested} links` +
           (res.summary.failed > 0 ? ` (${res.summary.failed} failed)` : "")
       );
       await loadLinks();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Bulk shortening failed.");
+      setFormError(err instanceof Error ? err.message : "Bulk import failed.");
     } finally {
       setSubmitting(false);
     }
@@ -326,7 +326,7 @@ export default function HomePage() {
       setTraceData(data);
       await loadLinks();
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Trace probe failed.");
+      setLoadError(err instanceof Error ? err.message : "Link health probe failed.");
     } finally {
       setTracingSlug(null);
     }
@@ -348,10 +348,10 @@ export default function HomePage() {
     const dlUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = dlUrl;
-    a.download = `shortlink-${data.link.slug}-analytics.csv`;
+    a.download = `velo-${data.link.slug}-analytics.csv`;
     a.click();
     URL.revokeObjectURL(dlUrl);
-    showToast(`Exported ${data.link.slug} analytics CSV`);
+    showToast(`Exported /${data.link.slug} analytics CSV`);
   }
 
   function openEditModal(item: ShortUrlRecord) {
@@ -375,11 +375,11 @@ export default function HomePage() {
         expiresAt: editExpiresAt ? new Date(editExpiresAt).toISOString() : null,
         maxClicks: editMaxClicks.trim() ? Number(editMaxClicks) : null,
       });
-      showToast(`Updated /${editingLink.slug} & invalidated cache`);
+      showToast(`Updated /${editingLink.slug}`);
       setEditingLink(null);
       await loadLinks();
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to update link.");
+      setLoadError(err instanceof Error ? err.message : "Failed to save link changes.");
     } finally {
       setSavingEdit(false);
     }
@@ -399,17 +399,17 @@ export default function HomePage() {
     }
   }
 
-  // Theme tokens
-  const pageBg = dark ? "bg-[#090B10] text-slate-100" : "bg-slate-50 text-slate-900";
+  // Velo Theme Tokens
+  const pageBg = dark ? "bg-velo-dark text-slate-100" : "bg-velo-light text-slate-900";
   const surface = dark
-    ? "bg-[#111520] border-slate-800/90"
-    : "bg-white border-slate-200/90";
+    ? "bg-[#0E131D]/90 border-slate-800/90 backdrop-blur-sm"
+    : "bg-white/95 border-slate-200/90 backdrop-blur-sm";
   const subtleSurface = dark
-    ? "bg-[#0C0F17] border-slate-800"
+    ? "bg-[#090D14] border-slate-800"
     : "bg-slate-50 border-slate-200";
   const inputCls = dark
-    ? "bg-[#0B0E16] border-slate-700/80 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:ring-indigo-500/20"
-    : "bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:ring-indigo-200";
+    ? "bg-[#090D14] border-slate-700/80 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:ring-emerald-500/20"
+    : "bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-emerald-600 focus:ring-emerald-200";
   const mutedText = dark ? "text-slate-400" : "text-slate-500";
   const btnSecondary = dark
     ? "border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-800"
@@ -417,28 +417,35 @@ export default function HomePage() {
 
   return (
     <div className={`min-h-screen transition-colors duration-200 ${pageBg}`}>
-      {/* Top Enterprise Navbar */}
+      {/* Velo Navigation Bar */}
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md ${
-          dark ? "border-slate-800/80 bg-[#090B10]/85" : "border-slate-200 bg-white/85"
+          dark ? "border-slate-800/80 bg-[#07090E]/85" : "border-slate-200 bg-white/85"
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 font-bold text-white shadow-lg shadow-indigo-500/25">
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-500/40 bg-[#0B0F17] shadow-lg shadow-emerald-500/15">
+              <svg className="h-5 w-5" viewBox="0 0 64 64" fill="none">
+                <defs>
+                  <linearGradient id="veloNavGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#10B981" />
+                    <stop offset="100%" stopColor="#06B6D4" />
+                  </linearGradient>
+                </defs>
+                <path d="M14 16L29 48H35L50 16H42L32 38L22 16H14Z" fill="url(#veloNavGrad)" />
+                <circle cx="49" cy="46" r="5" fill="#10B981" />
               </svg>
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight">ShortLink</h1>
-                <span className="rounded-md bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-indigo-400">
-                  Enterprise
+                <h1 className="text-base font-extrabold tracking-tight">Velo</h1>
+                <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+                  Workspace
                 </span>
               </div>
               <p className={`text-[11px] ${mutedText}`}>
-                LRU Edge Routing · A/B Split Testing · Live Telemetry
+                Link Management, Traffic Splitting &amp; Campaign Analytics
               </p>
             </div>
           </div>
@@ -447,9 +454,9 @@ export default function HomePage() {
             <div
               className={`hidden items-center gap-2 rounded-full border px-3 py-1 text-xs sm:flex ${subtleSurface}`}
             >
-              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              <span className={mutedText}>LRU Cache:</span>
-              <span className="font-semibold text-emerald-400">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.85)]" />
+              <span className={mutedText}>Edge Cache:</span>
+              <span className="font-mono font-semibold text-emerald-400">
                 {cacheStats ? `${cacheStats.hitRate}% HIT` : "Ready"}
               </span>
             </div>
@@ -458,9 +465,9 @@ export default function HomePage() {
               type="button"
               onClick={() => setDark((d) => !d)}
               className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnSecondary}`}
-              title="Toggle Dark/Light Theme"
+              title="Switch Theme"
             >
-              {dark ? "☀ Light" : "☾ Dark"}
+              {dark ? "Light Mode" : "Dark Mode"}
             </button>
 
             <button
@@ -475,32 +482,32 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        {/* Executive Telemetry Strip */}
+        {/* Workspace Overview Metrics */}
         <section className="grid gap-4 sm:grid-cols-4">
           <div className={`rounded-2xl border p-4 shadow-sm ${surface}`}>
             <p className={`text-xs font-medium ${mutedText}`}>Total Links</p>
             <p className="mt-1.5 text-2xl font-bold tracking-tight">{links.length}</p>
-            <p className={`mt-1 text-[11px] ${mutedText}`}>PostgreSQL persisted</p>
+            <p className={`mt-1 text-[11px] ${mutedText}`}>Saved in workspace</p>
           </div>
           <div className={`rounded-2xl border p-4 shadow-sm ${surface}`}>
-            <p className={`text-xs font-medium ${mutedText}`}>Active Routes</p>
+            <p className={`text-xs font-medium ${mutedText}`}>Active Links</p>
             <p className="mt-1.5 text-2xl font-bold tracking-tight text-emerald-400">
               {activeCount}
             </p>
-            <p className={`mt-1 text-[11px] ${mutedText}`}>Live &amp; accepting traffic</p>
+            <p className={`mt-1 text-[11px] ${mutedText}`}>Live and redirecting</p>
           </div>
           <div className={`rounded-2xl border p-4 shadow-sm ${surface}`}>
             <p className={`text-xs font-medium ${mutedText}`}>Total Clicks</p>
-            <p className="mt-1.5 text-2xl font-bold tracking-tight text-indigo-400">
+            <p className="mt-1.5 text-2xl font-bold tracking-tight text-cyan-400">
               {totalClicks}
             </p>
-            <p className={`mt-1 text-[11px] ${mutedText}`}>Async click_events</p>
+            <p className={`mt-1 text-[11px] ${mutedText}`}>Tracked engagements</p>
           </div>
           <div className={`rounded-2xl border p-4 shadow-sm ${surface}`}>
             <div className="flex items-center justify-between">
-              <p className={`text-xs font-medium ${mutedText}`}>LRU Cache Hit Rate</p>
-              <span className="text-[11px] font-semibold text-indigo-400">
-                {cacheStats ? `${cacheStats.size}/${cacheStats.maxSize}` : "-"}
+              <p className={`text-xs font-medium ${mutedText}`}>Cache Hit Rate</p>
+              <span className="font-mono text-[11px] font-semibold text-emerald-400">
+                {cacheStats ? `${cacheStats.size}/${cacheStats.maxSize}` : "0/1000"}
               </span>
             </div>
             <p className="mt-1.5 text-2xl font-bold tracking-tight">
@@ -508,27 +515,27 @@ export default function HomePage() {
             </p>
             <div className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-500"
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-500"
                 style={{ width: `${cacheStats?.hitRate ?? 0}%` }}
               />
             </div>
           </div>
         </section>
 
-        {/* Smart Link Composer */}
+        {/* Link Composer */}
         <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
-              <h2 className="text-lg font-bold tracking-tight">Create a smart link</h2>
+              <h2 className="text-lg font-bold tracking-tight">Create a short link</h2>
               <p className={`text-xs ${mutedText}`}>
-                Sub-millisecond cached redirects with custom slugs, A/B testing, click caps, and UTM attribution.
+                Shorten long URLs with custom aliases, traffic splits, expiration rules, and UTM tracking.
               </p>
             </div>
             <div className={`inline-flex rounded-xl border p-1 text-xs font-medium ${subtleSurface}`}>
               {[
                 { id: "single", label: "Short Link" },
-                { id: "ab", label: "A/B Split Test" },
-                { id: "bulk", label: "Bulk (50)" },
+                { id: "ab", label: "A/B Split" },
+                { id: "bulk", label: "Bulk Import" },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -539,8 +546,8 @@ export default function HomePage() {
                   }}
                   className={`rounded-lg px-3 py-1.5 transition ${
                     mode === tab.id
-                      ? "bg-indigo-600 text-white shadow-sm"
-                      : `${mutedText} hover:text-indigo-400`
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : `${mutedText} hover:text-emerald-400`
                   }`}
                 >
                   {tab.label}
@@ -551,7 +558,6 @@ export default function HomePage() {
 
           {mode !== "bulk" ? (
             <form onSubmit={handleSingleSubmit} className="mt-5 space-y-4">
-              {/* Primary URL + Inline Custom Slug Bar */}
               <div className="grid gap-3 md:grid-cols-12">
                 <div className="md:col-span-6">
                   <label className={`mb-1 block text-[11px] font-semibold uppercase tracking-wider ${mutedText}`}>
@@ -568,17 +574,17 @@ export default function HomePage() {
                 </div>
                 <div className="md:col-span-4">
                   <label className={`mb-1 block text-[11px] font-semibold uppercase tracking-wider ${mutedText}`}>
-                    Custom Back-Half (Optional)
+                    Custom Alias (Optional)
                   </label>
                   <div className={`flex items-center overflow-hidden rounded-xl border focus-within:ring-2 ${inputCls}`}>
-                    <span className={`border-r px-3 py-2.5 text-xs font-mono ${dark ? "border-slate-700 text-slate-400" : "border-slate-200 text-slate-500"}`}>
+                    <span className={`border-r px-3 py-2.5 font-mono text-xs ${dark ? "border-slate-700 text-slate-400" : "border-slate-200 text-slate-500"}`}>
                       /
                     </span>
                     <input
                       type="text"
                       value={customSlug}
                       onChange={(e) => setCustomSlug(e.target.value)}
-                      placeholder="auto-8-chars"
+                      placeholder="custom-back-half"
                       className="w-full bg-transparent px-3 py-2.5 text-sm outline-none"
                     />
                   </div>
@@ -587,18 +593,17 @@ export default function HomePage() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                    className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:from-emerald-500 hover:to-teal-500 disabled:opacity-60"
                   >
                     {submitting ? "Creating..." : "Create Link"}
                   </button>
                 </div>
               </div>
 
-              {/* A/B Split Panel */}
               {mode === "ab" && (
-                <div className={`grid gap-4 rounded-xl border p-4 sm:grid-cols-3 ${dark ? "border-purple-500/30 bg-purple-950/20" : "border-purple-200 bg-purple-50/60"}`}>
+                <div className={`grid gap-4 rounded-xl border p-4 sm:grid-cols-3 ${dark ? "border-cyan-500/30 bg-cyan-950/20" : "border-cyan-200 bg-cyan-50/60"}`}>
                   <div className="sm:col-span-2">
-                    <label className="block text-xs font-semibold text-purple-400">
+                    <label className="block text-xs font-semibold text-cyan-400">
                       Variant B Destination URL
                     </label>
                     <input
@@ -606,13 +611,13 @@ export default function HomePage() {
                       required
                       value={abUrl}
                       onChange={(e) => setAbUrl(e.target.value)}
-                      placeholder="https://example.com/landing-page-variant-b"
+                      placeholder="https://example.com/landing-page-b"
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-purple-400">
-                      Split: {abSplitPercent}% A / {100 - abSplitPercent}% B
+                    <label className="block text-xs font-semibold text-cyan-400">
+                      Traffic Split: {abSplitPercent}% A / {100 - abSplitPercent}% B
                     </label>
                     <input
                       type="range"
@@ -621,27 +626,26 @@ export default function HomePage() {
                       step={5}
                       value={abSplitPercent}
                       onChange={(e) => setAbSplitPercent(Number(e.target.value))}
-                      className="mt-3 w-full accent-purple-500"
+                      className="mt-3 w-full accent-cyan-500"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Option Pills */}
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAdvanced((v) => !v)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnSecondary}`}
                 >
-                  {showAdvanced ? "− Hide Title, Expiry & Click Cap" : "+ Title, Expiry & Click Cap"}
+                  {showAdvanced ? "Hide Link Settings" : "+ Title, Expiration & Click Limit"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowUtm((v) => !v)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnSecondary}`}
                 >
-                  {showUtm ? "− Hide UTM Builder" : "+ UTM Campaign Builder"}
+                  {showUtm ? "Hide UTM Builder" : "+ Campaign Parameters (UTM)"}
                 </button>
               </div>
 
@@ -653,12 +657,12 @@ export default function HomePage() {
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Q1 Product Launch"
+                      placeholder="e.g. Spring Launch Banner"
                       className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
                     />
                   </div>
                   <div>
-                    <label className={`block text-xs font-medium ${mutedText}`}>Expires At</label>
+                    <label className={`block text-xs font-medium ${mutedText}`}>Expiration Date</label>
                     <input
                       type="datetime-local"
                       value={expiresAt}
@@ -667,7 +671,7 @@ export default function HomePage() {
                     />
                   </div>
                   <div>
-                    <label className={`block text-xs font-medium ${mutedText}`}>Max Clicks (Self-Destruct)</label>
+                    <label className={`block text-xs font-medium ${mutedText}`}>Click Limit</label>
                     <input
                       type="number"
                       min={1}
@@ -683,15 +687,15 @@ export default function HomePage() {
               {showUtm && (
                 <div className={`space-y-3 rounded-xl border p-4 ${subtleSurface}`}>
                   <div className="grid gap-3 sm:grid-cols-3">
-                    <input type="text" value={utmSource} onChange={(e) => setUtmSource(e.target.value)} placeholder="utm_source (google, email)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
-                    <input type="text" value={utmMedium} onChange={(e) => setUtmMedium(e.target.value)} placeholder="utm_medium (cpc, social)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
-                    <input type="text" value={utmCampaign} onChange={(e) => setUtmCampaign(e.target.value)} placeholder="utm_campaign (spring_2027)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+                    <input type="text" value={utmSource} onChange={(e) => setUtmSource(e.target.value)} placeholder="utm_source (google, newsletter)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+                    <input type="text" value={utmMedium} onChange={(e) => setUtmMedium(e.target.value)} placeholder="utm_medium (cpc, email)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+                    <input type="text" value={utmCampaign} onChange={(e) => setUtmCampaign(e.target.value)} placeholder="utm_campaign (spring_sale)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
                     <input type="text" value={utmTerm} onChange={(e) => setUtmTerm(e.target.value)} placeholder="utm_term (optional)" className={`rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
                     <input type="text" value={utmContent} onChange={(e) => setUtmContent(e.target.value)} placeholder="utm_content (optional)" className={`rounded-lg border px-3 py-2 text-sm outline-none sm:col-span-2 ${inputCls}`} />
                   </div>
                   {utmPreview && (
-                    <div className={`rounded-lg border p-2.5 text-xs break-all ${dark ? "border-indigo-500/30 bg-indigo-950/30 text-indigo-200" : "border-indigo-200 bg-indigo-50 text-indigo-900"}`}>
-                      <span className="font-semibold">Preview: </span>
+                    <div className={`rounded-lg border p-2.5 text-xs break-all ${dark ? "border-emerald-500/30 bg-emerald-950/30 text-emerald-200" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
+                      <span className="font-semibold">Tagged Destination: </span>
                       {utmPreview}
                     </div>
                   )}
@@ -710,9 +714,9 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:from-indigo-500 hover:to-violet-500 disabled:opacity-60"
+                className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-5 py-2.5 text-sm font-semibold text-white hover:from-emerald-500 hover:to-teal-500 disabled:opacity-60"
               >
-                {submitting ? "Processing Batch..." : "Shorten All URLs"}
+                {submitting ? "Importing Links..." : "Shorten Batch (Up to 50)"}
               </button>
             </form>
           )}
@@ -723,36 +727,35 @@ export default function HomePage() {
             </div>
           )}
 
-          {/* Instant Created Spotlight */}
           {latestLink && (
-            <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${dark ? "border-emerald-500/30 bg-emerald-950/20" : "border-emerald-200 bg-emerald-50/70"}`}>
+            <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${dark ? "border-emerald-500/35 bg-emerald-950/20" : "border-emerald-200 bg-emerald-50/70"}`}>
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
-                  Link Ready &amp; Warmed in LRU Cache
+                  Short Link Active
                 </p>
                 <a
                   href={latestLink.shortUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="block truncate text-lg font-bold text-indigo-400 hover:underline"
+                  className="block truncate font-mono text-lg font-bold text-emerald-400 hover:underline"
                 >
                   {latestLink.shortUrl}
                 </a>
-                <p className={`truncate text-xs ${mutedText}`}>→ {latestLink.destinationUrl}</p>
+                <p className={`truncate text-xs ${mutedText}`}>{latestLink.destinationUrl}</p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => handleCopy(latestLink.shortUrl, latestLink.slug)}
-                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                    className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
                   >
-                    {copiedSlug === latestLink.slug ? "Copied!" : "Copy Link"}
+                    {copiedSlug === latestLink.slug ? "Copied!" : "Copy Short Link"}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRunTrace(latestLink.slug)}
                     className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${btnSecondary}`}
                   >
-                    ⚡ Trace Cache &amp; Health
+                    Check Health &amp; Speed
                   </button>
                   <a
                     href={latestLink.shortUrl}
@@ -760,7 +763,7 @@ export default function HomePage() {
                     rel="noreferrer"
                     className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${btnSecondary}`}
                   >
-                    Open Redirect ↗
+                    Test Redirect
                   </a>
                 </div>
               </div>
@@ -780,11 +783,11 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* Rich Links Directory */}
+        {/* Branded Links Directory */}
         <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
           <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="mr-1 text-base font-bold">Links</h2>
+              <h2 className="mr-1 text-base font-bold">Branded Links</h2>
               {(["all", "active", "paused", "expired"] as const).map((tab) => (
                 <button
                   key={tab}
@@ -792,8 +795,8 @@ export default function HomePage() {
                   onClick={() => setStatusFilter(tab)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition ${
                     statusFilter === tab
-                      ? "bg-indigo-600 text-white"
-                      : `${subtleSurface} border ${mutedText} hover:text-indigo-400`
+                      ? "bg-emerald-600 text-white"
+                      : `${subtleSurface} border ${mutedText} hover:text-emerald-400`
                   }`}
                 >
                   {tab}
@@ -806,7 +809,7 @@ export default function HomePage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title, slug, URL, campaign..."
+                placeholder="Search title, alias, URL, campaign..."
                 className={`w-full rounded-lg border px-3 py-1.5 text-xs outline-none sm:w-64 ${inputCls}`}
               />
               <select
@@ -827,12 +830,12 @@ export default function HomePage() {
           )}
 
           {loadingLinks ? (
-            <p className={`py-12 text-center text-sm ${mutedText}`}>Loading workspace...</p>
+            <p className={`py-12 text-center text-sm ${mutedText}`}>Loading links...</p>
           ) : visibleLinks.length === 0 ? (
             <div className={`mt-6 rounded-xl border border-dashed py-12 text-center ${dark ? "border-slate-800" : "border-slate-300"}`}>
-              <p className="text-sm font-medium">No links match this view</p>
+              <p className="text-sm font-medium">No links found</p>
               <p className={`mt-1 text-xs ${mutedText}`}>
-                Paste any URL in the composer above to generate your first cached short link.
+                Paste a destination URL above to create your first short link.
               </p>
             </div>
           ) : (
@@ -847,10 +850,10 @@ export default function HomePage() {
                 return (
                   <div
                     key={item.id}
-                    className={`group flex flex-col justify-between gap-4 rounded-xl border p-4 transition sm:flex-row sm:items-center ${
+                    className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition sm:flex-row sm:items-center ${
                       dark
-                        ? "border-slate-800/90 bg-[#0D101A] hover:border-slate-700"
-                        : "border-slate-200 bg-white hover:border-indigo-200 hover:shadow-sm"
+                        ? "border-slate-800/90 bg-[#0A0E16] hover:border-emerald-500/40"
+                        : "border-slate-200 bg-white hover:border-emerald-300 hover:shadow-sm"
                     }`}
                   >
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -860,7 +863,7 @@ export default function HomePage() {
                         {favicon ? (
                           <img src={favicon} alt="" className="h-5 w-5 rounded-sm" />
                         ) : (
-                          <span className="text-xs font-bold uppercase text-indigo-400">
+                          <span className="text-xs font-bold uppercase text-emerald-400">
                             {getHostname(item.originalUrl).slice(0, 2)}
                           </span>
                         )}
@@ -872,7 +875,7 @@ export default function HomePage() {
                             href={item.shortUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="font-mono text-sm font-bold text-indigo-400 hover:underline"
+                            className="font-mono text-sm font-bold text-emerald-400 hover:underline"
                           >
                             /{item.slug}
                           </a>
@@ -881,12 +884,12 @@ export default function HomePage() {
                             onClick={() => handleCopy(item.shortUrl, item.slug)}
                             className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${btnSecondary}`}
                           >
-                            {copiedSlug === item.slug ? "✓ Copied" : "Copy"}
+                            {copiedSlug === item.slug ? "Copied" : "Copy"}
                           </button>
 
                           {item.isExpired ? (
                             <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-400">
-                              {item.isClickLimitReached ? "Cap Reached" : "Expired"}
+                              {item.isClickLimitReached ? "Limit Reached" : "Expired"}
                             </span>
                           ) : !item.isActive ? (
                             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-400">
@@ -899,19 +902,23 @@ export default function HomePage() {
                           )}
 
                           {item.abDestinationUrl && (
-                            <span className="rounded-full bg-purple-500/15 px-2 py-0.5 text-[11px] font-semibold text-purple-400">
+                            <span className="rounded-full bg-cyan-500/15 px-2 py-0.5 text-[11px] font-semibold text-cyan-400">
                               A/B {item.abSplitPercent}/{100 - item.abSplitPercent}
                             </span>
                           )}
                           {item.utm.utmCampaign && (
-                            <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
+                            <span className="rounded-full bg-teal-500/15 px-2 py-0.5 text-[11px] font-medium text-teal-300">
                               utm:{item.utm.utmCampaign}
                             </span>
                           )}
                         </div>
 
                         <p className={`mt-1 truncate text-xs ${mutedText}`} title={item.destinationUrl}>
-                          {item.title ? <strong className={dark ? "text-slate-200" : "text-slate-700"}>{item.title} · </strong> : null}
+                          {item.title ? (
+                            <strong className={dark ? "text-slate-200" : "text-slate-700"}>
+                              {item.title} |{" "}
+                            </strong>
+                          ) : null}
                           {item.destinationUrl}
                         </p>
 
@@ -923,11 +930,11 @@ export default function HomePage() {
                           {capPct !== null && (
                             <div className="flex items-center gap-1.5">
                               <span>
-                                Cap: {item.clicks}/{item.maxClicks}
+                                Limit: {item.clicks}/{item.maxClicks}
                               </span>
                               <div className={`h-1.5 w-16 overflow-hidden rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
                                 <div
-                                  className={`h-full ${capPct >= 100 ? "bg-red-500" : "bg-indigo-500"}`}
+                                  className={`h-full ${capPct >= 100 ? "bg-red-500" : "bg-emerald-500"}`}
                                   style={{ width: `${capPct}%` }}
                                 />
                               </div>
@@ -937,15 +944,14 @@ export default function HomePage() {
                       </div>
                     </div>
 
-                    {/* Right Clicks Pill + Action Bar */}
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                       <button
                         type="button"
                         onClick={() => handleOpenAnalytics(item.slug)}
                         className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                           dark
-                            ? "border-indigo-500/30 bg-indigo-500/10 text-indigo-300 hover:bg-indigo-500/20"
-                            : "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                         }`}
                       >
                         <span>{item.clicks}</span>
@@ -957,9 +963,9 @@ export default function HomePage() {
                         disabled={tracingSlug === item.slug}
                         onClick={() => handleRunTrace(item.slug)}
                         className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnSecondary}`}
-                        title="Inspect LRU Cache HIT/MISS & Destination Health"
+                        title="Check Redirect Latency, Cache Status, and Destination Health"
                       >
-                        {tracingSlug === item.slug ? "..." : "⚡ Trace"}
+                        {tracingSlug === item.slug ? "..." : "Health"}
                       </button>
 
                       <button
@@ -1012,13 +1018,13 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Live Trace & Destination Health Inspector Modal */}
+      {/* Link Health & Redirect Speed Inspector Modal */}
       {traceData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className={`w-full max-w-lg rounded-2xl border p-6 shadow-2xl ${surface}`}>
             <div className="flex items-center justify-between border-b border-slate-800/50 pb-3">
               <div>
-                <h3 className="text-base font-bold">⚡ Live Redirect &amp; Cache Trace</h3>
+                <h3 className="text-base font-bold">Link Health &amp; Redirect Inspector</h3>
                 <p className={`font-mono text-xs ${mutedText}`}>/{traceData.slug}</p>
               </div>
               <button
@@ -1032,27 +1038,27 @@ export default function HomePage() {
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className={`rounded-xl border p-3.5 ${subtleSurface}`}>
-                <p className={`text-[11px] uppercase ${mutedText}`}>LRU Cache Status</p>
-                <p className={`mt-1 text-lg font-bold ${traceData.cacheStatus === "HIT" ? "text-emerald-400" : "text-amber-400"}`}>
-                  X-Cache: {traceData.cacheStatus}
+                <p className={`text-[11px] uppercase ${mutedText}`}>Cache Status</p>
+                <p className={`mt-1 font-mono text-lg font-bold ${traceData.cacheStatus === "HIT" ? "text-emerald-400" : "text-amber-400"}`}>
+                  {traceData.cacheStatus}
                 </p>
               </div>
               <div className={`rounded-xl border p-3.5 ${subtleSurface}`}>
-                <p className={`text-[11px] uppercase ${mutedText}`}>Server Lookup</p>
-                <p className="mt-1 text-lg font-bold text-indigo-400">{traceData.lookupMs} ms</p>
+                <p className={`text-[11px] uppercase ${mutedText}`}>Lookup Latency</p>
+                <p className="mt-1 font-mono text-lg font-bold text-cyan-400">{traceData.lookupMs} ms</p>
               </div>
               <div className={`rounded-xl border p-3.5 ${subtleSurface}`}>
-                <p className={`text-[11px] uppercase ${mutedText}`}>Destination Health</p>
+                <p className={`text-[11px] uppercase ${mutedText}`}>Destination Status</p>
                 <p className={`mt-1 text-sm font-bold ${traceData.destinationHealth.reachable ? "text-emerald-400" : "text-red-400"}`}>
                   {traceData.destinationHealth.reachable
-                    ? `HTTP ${traceData.destinationHealth.httpStatus} · ${traceData.destinationHealth.latencyMs}ms`
+                    ? `HTTP ${traceData.destinationHealth.httpStatus} (${traceData.destinationHealth.latencyMs}ms)`
                     : `Unreachable (${traceData.destinationHealth.httpStatus ?? "Timeout"})`}
                 </p>
               </div>
               <div className={`rounded-xl border p-3.5 ${subtleSurface}`}>
-                <p className={`text-[11px] uppercase ${mutedText}`}>Routing &amp; Variant</p>
+                <p className={`text-[11px] uppercase ${mutedText}`}>Routing State</p>
                 <p className="mt-1 text-sm font-bold">
-                  {traceData.status.toUpperCase()} · Variant {traceData.selectedVariant}
+                  {traceData.status.toUpperCase()} (Variant {traceData.selectedVariant})
                 </p>
               </div>
             </div>
@@ -1061,8 +1067,8 @@ export default function HomePage() {
               <p className={`text-[11px] uppercase ${mutedText}`}>Resolved Destination</p>
               <p className="mt-1 break-all font-mono">{traceData.resolvedDestination}</p>
               {traceData.requestId && (
-                <p className={`mt-2 text-[10px] ${mutedText}`}>
-                  X-Request-Id: {traceData.requestId}
+                <p className={`mt-2 font-mono text-[10px] ${mutedText}`}>
+                  Request ID: {traceData.requestId}
                 </p>
               )}
             </div>
@@ -1072,23 +1078,23 @@ export default function HomePage() {
                 type="button"
                 disabled={tracingSlug === traceData.slug}
                 onClick={() => handleRunTrace(traceData.slug)}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
               >
-                {tracingSlug === traceData.slug ? "Probing..." : "Re-run Trace (Test Cache HIT)"}
+                {tracingSlug === traceData.slug ? "Checking..." : "Re-run Check"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Analytics Modal + CSV Export */}
+      {/* Click Analytics Modal + CSV Export */}
       {(loadingAnalytics || analyticsData) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className={`max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-2xl ${surface}`}>
             <div className="flex items-center justify-between border-b border-slate-800/50 pb-3">
               <div>
                 <h3 className="text-base font-bold">
-                  Analytics {analyticsData ? `/${analyticsData.link.slug}` : ""}
+                  Click Analytics {analyticsData ? `/${analyticsData.link.slug}` : ""}
                 </h3>
                 {analyticsData?.link.title && (
                   <p className={`text-xs ${mutedText}`}>{analyticsData.link.title}</p>
@@ -1099,7 +1105,7 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => handleExportCsv(analyticsData)}
-                    className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500"
+                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
                   >
                     Export CSV
                   </button>
@@ -1124,12 +1130,12 @@ export default function HomePage() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className={`rounded-xl border p-4 ${subtleSurface}`}>
                     <p className={`text-xs ${mutedText}`}>Total Clicks</p>
-                    <p className="mt-1 text-2xl font-bold text-indigo-400">
+                    <p className="mt-1 text-2xl font-bold text-cyan-400">
                       {analyticsData.totalClicks}
                     </p>
                   </div>
                   <div className={`rounded-xl border p-4 ${subtleSurface}`}>
-                    <p className={`text-xs ${mutedText}`}>Unique Visitors (SHA-256 IP)</p>
+                    <p className={`text-xs ${mutedText}`}>Unique Visitors</p>
                     <p className="mt-1 text-2xl font-bold text-emerald-400">
                       {analyticsData.uniqueVisitors}
                     </p>
@@ -1137,9 +1143,9 @@ export default function HomePage() {
                 </div>
 
                 {analyticsData.link.abDestinationUrl && (
-                  <div className={`rounded-xl border p-4 ${dark ? "border-purple-500/30 bg-purple-950/20" : "border-purple-200 bg-purple-50"}`}>
-                    <h4 className="text-xs font-semibold uppercase text-purple-400">
-                      A/B Split Performance ({analyticsData.link.abSplitPercent}% A / {100 - analyticsData.link.abSplitPercent}% B)
+                  <div className={`rounded-xl border p-4 ${dark ? "border-cyan-500/30 bg-cyan-950/20" : "border-cyan-200 bg-cyan-50"}`}>
+                    <h4 className="text-xs font-semibold uppercase text-cyan-400">
+                      A/B Traffic Split ({analyticsData.link.abSplitPercent}% A / {100 - analyticsData.link.abSplitPercent}% B)
                     </h4>
                     <div className="mt-2 grid grid-cols-2 gap-3">
                       {["A", "B"].map((v) => {
@@ -1147,7 +1153,7 @@ export default function HomePage() {
                         return (
                           <div key={v} className={`rounded-lg border p-3 ${surface}`}>
                             <p className={`text-xs ${mutedText}`}>Variant {v}</p>
-                            <p className="text-xl font-bold text-purple-400">{hit} clicks</p>
+                            <p className="text-xl font-bold text-cyan-400">{hit} clicks</p>
                           </div>
                         );
                       })}
@@ -1156,7 +1162,7 @@ export default function HomePage() {
                 )}
 
                 <div>
-                  <h4 className={`text-xs font-semibold uppercase ${mutedText}`}>7-Day Click Trend</h4>
+                  <h4 className={`text-xs font-semibold uppercase ${mutedText}`}>7-Day Click Activity</h4>
                   {analyticsData.dailyClicks.length === 0 ? (
                     <p className={`mt-2 text-xs ${mutedText}`}>No clicks recorded in the last 7 days.</p>
                   ) : (
@@ -1166,7 +1172,7 @@ export default function HomePage() {
                           <span className={`w-24 font-mono ${mutedText}`}>{d.date}</span>
                           <div className={`h-2.5 flex-1 rounded-full ${dark ? "bg-slate-800" : "bg-slate-200"}`}>
                             <div
-                              className="h-2.5 rounded-full bg-indigo-500"
+                              className="h-2.5 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400"
                               style={{
                                 width: `${Math.max(8, Math.round((d.count / Math.max(1, analyticsData.totalClicks)) * 100))}%`,
                               }}
@@ -1194,7 +1200,7 @@ export default function HomePage() {
                           {section.rows.map((r) => (
                             <li key={r.label} className="flex justify-between gap-2">
                               <span className="truncate">{r.label}</span>
-                              <span className="font-semibold text-indigo-400">{r.count}</span>
+                              <span className="font-semibold text-emerald-400">{r.count}</span>
                             </li>
                           ))}
                         </ul>
@@ -1212,22 +1218,22 @@ export default function HomePage() {
       {qrLink && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <div className={`w-full max-w-sm rounded-2xl border p-6 text-center shadow-2xl ${surface}`}>
-            <h3 className="text-base font-bold">QR Code · /{qrLink.slug}</h3>
-            <p className={`mt-1 truncate text-xs ${mutedText}`}>{qrLink.shortUrl}</p>
+            <h3 className="text-base font-bold">QR Code for /{qrLink.slug}</h3>
+            <p className={`mt-1 truncate font-mono text-xs ${mutedText}`}>{qrLink.shortUrl}</p>
             <div className="mx-auto my-5 inline-block rounded-2xl bg-white p-4 shadow-md">
               <img
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(qrLink.shortUrl)}`}
-                alt={`QR for ${qrLink.shortUrl}`}
+                alt={`QR code for ${qrLink.shortUrl}`}
                 className="h-48 w-48"
               />
             </div>
             <div className="flex justify-center gap-2">
               <a
                 href={`https://api.qrserver.com/v1/create-qr-code/?size=512x512&format=png&data=${encodeURIComponent(qrLink.shortUrl)}`}
-                download={`shortlink-${qrLink.slug}-qr.png`}
+                download={`velo-${qrLink.slug}-qr.png`}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
               >
                 Download PNG
               </a>
@@ -1243,13 +1249,13 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Dynamic Edit Modal */}
+      {/* Edit Link Modal */}
       {editingLink && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
           <form onSubmit={handleSaveEdit} className={`w-full max-w-md space-y-4 rounded-2xl border p-6 shadow-2xl ${surface}`}>
             <h3 className="text-base font-bold">Edit /{editingLink.slug}</h3>
             <div>
-              <label className={`block text-xs font-medium ${mutedText}`}>Title</label>
+              <label className={`block text-xs font-medium ${mutedText}`}>Link Title</label>
               <input
                 type="text"
                 value={editTitle}
@@ -1269,7 +1275,7 @@ export default function HomePage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={`block text-xs font-medium ${mutedText}`}>Expiration</label>
+                <label className={`block text-xs font-medium ${mutedText}`}>Expiration Date</label>
                 <input
                   type="datetime-local"
                   value={editExpiresAt}
@@ -1278,7 +1284,7 @@ export default function HomePage() {
                 />
               </div>
               <div>
-                <label className={`block text-xs font-medium ${mutedText}`}>Max Clicks</label>
+                <label className={`block text-xs font-medium ${mutedText}`}>Click Limit</label>
                 <input
                   type="number"
                   min={1}
@@ -1300,19 +1306,19 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
               >
-                {savingEdit ? "Saving..." : "Save & Invalidate Cache"}
+                {savingEdit ? "Saving..." : "Save Changes"}
               </button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Floating Toast */}
+      {/* Floating Toast Notification */}
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-indigo-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-xl">
-          ✓ {toast}
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-emerald-500/30 bg-[#0B0F17] px-4 py-2.5 text-xs font-medium text-emerald-300 shadow-xl">
+          {toast}
         </div>
       )}
     </div>
