@@ -1121,7 +1121,7 @@ export default function HomePage() {
                     </label>
                     <input
                       ref={urlInputRef}
-                      type="url"
+                      type="text" inputMode="url"
                       required
                       value={url}
                       onChange={(e) => setUrl(e.target.value)}
@@ -1164,7 +1164,7 @@ export default function HomePage() {
                         Variant B Destination URL
                       </label>
                       <input
-                        type="url"
+                        type="text" inputMode="url"
                         required
                         value={abUrl}
                         onChange={(e) => setAbUrl(e.target.value)}
@@ -1241,7 +1241,7 @@ export default function HomePage() {
                     <div className="sm:col-span-3">
                       <label className={`block text-xs font-medium ${muted}`}>Webhook URL (HMAC-SHA256 Signed Events, Optional)</label>
                       <input
-                        type="url"
+                        type="text" inputMode="url"
                         value={webhookUrl}
                         onChange={(e) => setWebhookUrl(e.target.value)}
                         placeholder="https://webhook.site/your-endpoint"
@@ -1973,7 +1973,7 @@ export default function HomePage() {
             </div>
             <div>
               <label className={`block text-xs font-medium ${muted}`}>Destination URL</label>
-              <input type="url" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+              <input type="text" inputMode="url" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -2006,6 +2006,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
