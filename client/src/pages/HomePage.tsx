@@ -1666,7 +1666,7 @@ export default function HomePage() {
                 rel="noreferrer"
                 className="block truncate font-mono text-lg font-extrabold text-emerald-600 hover:underline dark:text-emerald-400"
               >
-                {createdLinkModal.shortUrl.replace(/^https?:\/\//, "")}
+                {`${import.meta.env.VITE_DISPLAY_DOMAIN || "velo.sh"}/${createdLinkModal.slug}`}
               </a>
 
               <div className="mt-4 flex items-center justify-center gap-2.5">
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
