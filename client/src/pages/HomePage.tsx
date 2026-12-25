@@ -1129,7 +1129,7 @@ export default function HomePage() {
                       </span>
                       <input
                         type="text"
-                        value={customSlug}
+                        maxLength={20} value={customSlug}
                         onChange={(e) => setCustomSlug(e.target.value)}
                         placeholder="summer-launch"
                         className="w-full bg-transparent px-3 py-2 text-sm outline-none"
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 

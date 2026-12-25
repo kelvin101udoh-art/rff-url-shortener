@@ -255,7 +255,7 @@ app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
       res.status(400).json({ error: "Provide a non-empty 'urls' array." });
       return;
     }
-    if (items.length > 50) {
+    if (items.length > 20) {
       res.status(400).json({ error: "Bulk shortening supports up to 50 URLs per request." });
       return;
     }
@@ -899,6 +899,7 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 
 
