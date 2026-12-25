@@ -96,6 +96,14 @@ app.get("/health", async (_req, res) => {
 });
 
 // Create Short URL (supports A/B Split Testing + Max-Clicks Cap)
+function normalizeInputUrl(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/.*)?$/i.test(trimmed)) return `https://${trimmed}`;
+  return trimmed;
+}
 app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
   try {
     const {
@@ -891,6 +899,7 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 
 
