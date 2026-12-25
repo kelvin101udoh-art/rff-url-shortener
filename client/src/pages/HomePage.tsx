@@ -279,8 +279,8 @@ export default function HomePage() {
     setSubmitting(true);
     try {
       const { data } = await createShortUrl({
-        url: url.trim(),
-        abUrl: mode === "ab" && abUrl.trim() ? abUrl.trim() : undefined,
+        url: /^https?:\/\//i.test(url.trim()) ? url.trim() : `https://${url.trim()}`,
+        abUrl: mode === "ab" && abUrl.trim() ? (/^https?:\/\//i.test(abUrl.trim()) ? abUrl.trim() : `https://${abUrl.trim()}`) : undefined,
         abSplitPercent: mode === "ab" ? abSplitPercent : undefined,
         maxClicks: maxClicks.trim() ? Number(maxClicks) : undefined,
         webhookUrl: webhookUrl.trim() || undefined,
@@ -2006,6 +2006,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
