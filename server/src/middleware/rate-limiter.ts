@@ -8,6 +8,12 @@ export function createRateLimiter(maxRequests = 60, windowMs = 60_000) {
     const now = Date.now();
     const windowStart = now - windowMs;
 
+    if (hits.size > 10_000) {
+      for (const [k, ts] of hits) {
+        if (ts.every((t) => t <= windowStart)) hits.delete(k);
+      }
+    }
+
     const timestamps = (hits.get(key) || []).filter((t) => t > windowStart);
 
     if (timestamps.length >= maxRequests) {
