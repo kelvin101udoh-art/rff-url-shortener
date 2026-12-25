@@ -82,8 +82,9 @@ function formatRelativeDate(iso: string): string {
 
 export default function HomePage() {
   const [dark, setDark] = useState(false);
-  const [activeView, setActiveView] = useState<"links" | "analytics">("links");
+  const [activeView, setActiveView] = useState<"create" | "links" | "analytics">("create");
   const [showWebhooksModal, setShowWebhooksModal] = useState(false);
+  const [createdLinkModal, setCreatedLinkModal] = useState<ShortUrlRecord | null>(null);
   const [workspaceAnalytics, setWorkspaceAnalytics] = useState<WorkspaceAnalytics | null>(null);
   const [loadingWorkspaceAnalytics, setLoadingWorkspaceAnalytics] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -476,11 +477,11 @@ export default function HomePage() {
   }
 
   // Disciplined 90/8/2 Enterprise Color System (Neutral Zinc + Deep Ink + Emerald Accent)
-  const shellBg = dark ? "bg-[#09090B] text-zinc-100" : "bg-[#FAFAFA] text-zinc-950";
+  const shellBg = dark ? "bg-[#090B10] text-zinc-100" : "bg-[#EEF2F6] text-zinc-950";
   const sidebarBg = dark ? "bg-[#0B0F17] border-zinc-800/90" : "bg-[#F4F6F9] border-zinc-200/90";
-  const headerBg = dark ? "bg-[#09090B]/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
+  const headerBg = dark ? "bg-[#090B10]/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
   const cardBg = dark ? "velo-card-dark" : "velo-card-light";
-  const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "bg-zinc-50 border-zinc-200/80";
+  const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "bg-[#EEF2F6] border-zinc-200/80";
   const inputCls = dark
     ? "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600 focus:ring-zinc-700/40"
     : "bg-white border-zinc-200 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400 focus:ring-zinc-900/10";
@@ -488,7 +489,7 @@ export default function HomePage() {
   const primaryBtn = "velo-btn-primary";
   const btnGhost = dark
     ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 active:scale-[0.98]"
-    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]";
+    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-[#EEF2F6] active:scale-[0.98]";
 
   const sidebarContent = (
     <>
@@ -666,7 +667,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setMode(tool.id);
-                    setActiveView("links");
+                    setActiveView("create");
                     setFormError(null);
                     setMobileMenuOpen(false);
                     setTimeout(() => urlInputRef.current?.focus(), 50);
@@ -837,7 +838,7 @@ export default function HomePage() {
 
             <button
               type="button"
-              onClick={() => urlInputRef.current?.focus()}
+              onClick={() => { setActiveView("create"); setTimeout(() => urlInputRef.current?.focus(), 50); }}
               className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs ${primaryBtn}`}
             >
               + New Link
@@ -1006,6 +1007,46 @@ export default function HomePage() {
             </div>
           ) : (
             <>
+              {/* Dedicated Page Navigation Tabs */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className={`inline-flex rounded-xl border p-1 ${dark ? "border-zinc-800 bg-zinc-900/90" : "border-slate-200/90 bg-white shadow-sm"}`}>
+                  {[
+                    { id: "create" as const, label: "Create Link" },
+                    { id: "links" as const, label: `Your Links (${links.length})` },
+                    { id: "analytics" as const, label: "Analytics" },
+                  ].map((tab) => {
+                    const isCurrent = activeView === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => {
+                          setActiveView(tab.id);
+                          if (tab.id === "analytics") loadWorkspaceAnalytics();
+                        }}
+                        className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${
+                          isCurrent
+                            ? "bg-emerald-600 text-white shadow-sm"
+                            : dark
+                            ? "text-zinc-400 hover:text-white"
+                            : "text-slate-600 hover:text-slate-950"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {activeView === "create" && links.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("links")}
+                    className="text-xs font-semibold text-emerald-600 hover:text-emerald-500 transition"
+                  >
+                    Manage all {links.length} links &rarr;
+                  </button>
+                )}
+              </div>
           {/* KPI Row */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className={`rounded-xl p-5 ${cardBg}`}>
@@ -1035,7 +1076,7 @@ export default function HomePage() {
           </section>
 
           {/* Link Composer Card */}
-          <section className={`rounded-xl p-6 ${cardBg}`}>
+          {activeView === "create" && (`n<section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div>
                 <h2 className="text-sm font-bold">Create a short link</h2>
@@ -1092,7 +1133,7 @@ export default function HomePage() {
                       Custom Alias (Optional)
                     </label>
                     <div className={`flex items-center overflow-hidden rounded-lg border focus-within:ring-2 ${inputCls}`}>
-                      <span className={`border-r px-3 py-2 font-mono text-xs ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-zinc-50 text-zinc-500"}`}>
+                      <span className={`border-r px-3 py-2 font-mono text-xs ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-[#EEF2F6] text-zinc-500"}`}>
                         /
                       </span>
                       <input
@@ -1307,10 +1348,10 @@ export default function HomePage() {
                 </button>
               </div>
             )}
-          </section>
+          </section>`n)}
 
           {/* Links Directory */}
-          <section className={`rounded-xl p-6 ${cardBg}`}>
+          {activeView === "links" && (`n<section className={`rounded-xl p-6 ${cardBg}`}>
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold">Your Links</h2>
@@ -1340,7 +1381,7 @@ export default function HomePage() {
             {loadingLinks ? (
               <p className={`py-12 text-center text-sm ${muted}`}>Loading links...</p>
             ) : visibleLinks.length === 0 ? (
-              <div className={`mt-5 rounded-xl border border-dashed py-12 px-4 text-center ${dark ? "border-zinc-800" : "border-zinc-300 bg-zinc-50/60"}`}>
+              <div className={`mt-5 rounded-xl border border-dashed py-12 px-4 text-center ${dark ? "border-zinc-800" : "border-zinc-300 bg-[#EEF2F6]/60"}`}>
                 <h3 className="text-sm font-semibold">No links yet</h3>
                 <p className={`mx-auto mt-1 max-w-sm text-xs ${muted}`}>
                   Paste any URL in the composer above to generate a cached short link with QR code and click analytics.
@@ -1366,7 +1407,7 @@ export default function HomePage() {
                     <div
                       key={item.id}
                       className={`flex flex-col justify-between gap-4 p-4 transition sm:flex-row sm:items-center ${
-                        dark ? "hover:bg-zinc-900/60" : "hover:bg-zinc-50/90"
+                        dark ? "hover:bg-zinc-900/60" : "hover:bg-[#EEF2F6]/90"
                       }`}
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -1538,7 +1579,7 @@ export default function HomePage() {
                 })}
               </div>
             )}
-          </section>
+          </section>`n)}
             </>
           )}
         </main>
@@ -1607,6 +1648,89 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* Bitly-Style "Your link is ready!" Modal */}
+      {createdLinkModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+          <div className={`w-full max-w-md rounded-2xl p-6 shadow-2xl ${cardBg}`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-extrabold tracking-tight">Your link is ready!</h3>
+              <button
+                type="button"
+                onClick={() => setCreatedLinkModal(null)}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-xs ${btnGhost}`}
+                aria-label="Close"
+              >
+                &times;
+              </button>
+            </div>
+            <p className={`mt-1 text-xs ${muted}`}>
+              Copy your short link below or inspect its analytics and QR code.
+            </p>
+
+            <div className={`mt-5 rounded-xl border p-5 text-center ${dark ? "border-emerald-500/30 bg-emerald-950/20" : "border-emerald-200/80 bg-emerald-50/60"}`}>
+              <a
+                href={createdLinkModal.shortUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="block truncate font-mono text-lg font-extrabold text-emerald-600 hover:underline dark:text-emerald-400"
+              >
+                {createdLinkModal.shortUrl.replace(/^https?:\/\//, "")}
+              </a>
+
+              <div className="mt-4 flex items-center justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const slug = createdLinkModal.slug;
+                    setCreatedLinkModal(null);
+                    handleOpenAnalytics(slug);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-semibold transition ${btnGhost}`}
+                >
+                  View link details
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyText(createdLinkModal.shortUrl, "Short link copied!")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${primaryBtn}`}
+                >
+                  Copy link
+                </button>
+              </div>
+            </div>
+
+            <div className={`mt-4 flex items-center justify-between rounded-xl border px-4 py-3 ${subCardBg}`}>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold">Manage all your links</p>
+                <p className={`truncate text-[11px] ${muted}`}>Edit, pause, trace health, or export CSV.</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = createdLinkModal;
+                    setCreatedLinkModal(null);
+                    setQrLink(target);
+                  }}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${btnGhost}`}
+                >
+                  QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreatedLinkModal(null);
+                    setActiveView("links");
+                  }}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${btnGhost}`}
+                >
+                  Your Links &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {/* Webhooks & Signed Events Modal */}
       {showWebhooksModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
@@ -1878,6 +2002,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 

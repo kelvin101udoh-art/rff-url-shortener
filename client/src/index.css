@@ -17,13 +17,13 @@
 
 @layer components {
   .velo-card-light {
-    @apply bg-white border border-zinc-200/90 shadow-sm transition-all duration-200;
+    @apply bg-white border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200;
   }
   .velo-card-light:hover {
-    @apply border-emerald-500/35 shadow-md;
+    @apply border-emerald-500/40 shadow-[0_6px_18px_rgba(15,23,42,0.08)];
   }
   .velo-card-dark {
-    @apply bg-[#111113] border border-zinc-800/90 shadow-sm transition-all duration-200;
+    @apply bg-[#111318] border border-zinc-800/90 shadow-sm transition-all duration-200;
   }
   .velo-card-dark:hover {
     @apply border-emerald-500/40;
