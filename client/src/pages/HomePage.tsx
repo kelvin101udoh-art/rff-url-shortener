@@ -83,6 +83,7 @@ function formatRelativeDate(iso: string): string {
 export default function HomePage() {
   const [dark, setDark] = useState(false);
   const [activeView, setActiveView] = useState<"links" | "analytics">("links");
+  const [showWebhooksModal, setShowWebhooksModal] = useState(false);
   const [workspaceAnalytics, setWorkspaceAnalytics] = useState<WorkspaceAnalytics | null>(null);
   const [loadingWorkspaceAnalytics, setLoadingWorkspaceAnalytics] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -1606,6 +1607,84 @@ export default function HomePage() {
         </div>
       )}
 
+      {/* Webhooks & Signed Events Modal */}
+      {showWebhooksModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
+          <div className={`w-full max-w-xl rounded-2xl p-6 shadow-2xl ${cardBg}`}>
+            <div className="flex items-center justify-between border-b border-inherit pb-3">
+              <div>
+                <h3 className="text-sm font-bold">Signed Webhooks (HMAC-SHA256)</h3>
+                <p className={`text-xs ${muted}`}>
+                  Async POST payloads signed with <code className="font-mono">X-Velo-Signature: sha256=...</code>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowWebhooksModal(false)}
+                className={`rounded-lg border px-2.5 py-1 text-xs ${btnGhost}`}
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {links.filter((l) => Boolean(l.webhookUrl)).length === 0 ? (
+                <div className={`rounded-xl border border-dashed p-6 text-center ${subCardBg}`}>
+                  <p className="text-sm font-semibold">No webhooks configured yet</p>
+                  <p className={`mt-1 text-xs ${muted}`}>
+                    Add a Webhook URL under Link Settings when creating a link to receive real-time signed events.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowWebhooksModal(false);
+                      setActiveView("links");
+                      setMode("single");
+                      setShowAdvanced(true);
+                      setTimeout(() => urlInputRef.current?.focus(), 50);
+                    }}
+                    className={`mt-4 rounded-lg px-4 py-2 text-xs ${primaryBtn}`}
+                  >
+                    + Configure Webhook on New Link
+                  </button>
+                </div>
+              ) : (
+                links
+                  .filter((l) => Boolean(l.webhookUrl))
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 ${subCardBg}`}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs font-bold text-emerald-600">/{item.slug}</p>
+                        <p className={`truncate font-mono text-[11px] ${muted}`}>{item.webhookUrl}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await testLinkWebhook(item.slug);
+                            showToast(
+                              res.data.ok
+                                ? `Webhook delivered (HTTP ${res.data.status}) · HMAC signed`
+                                : `Webhook failed (${res.data.status ?? "Timeout"})`
+                            );
+                          } catch (err) {
+                            setLoadError(err instanceof Error ? err.message : "Webhook test failed.");
+                          }
+                        }}
+                        className={`shrink-0 rounded-lg px-3 py-1.5 text-xs ${primaryBtn}`}
+                      >
+                        Send Test
+                      </button>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {/* Click Analytics Modal + CSV Export */}
       {(loadingAnalytics || analyticsData) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
@@ -1799,6 +1878,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
