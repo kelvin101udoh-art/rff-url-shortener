@@ -590,6 +590,96 @@ app.get("/api/urls/:slug/analytics", async (req, res) => {
   }
 });
 
+// Live Redirect Trace & Destination Health Inspector (does not inflate click analytics)
+app.get("/api/urls/:slug/trace", async (req, res) => {
+  const { slug } = req.params;
+  const startNs = process.hrtime.bigint();
+
+  try {
+    let cacheStatus: "HIT" | "MISS" = "MISS";
+    let status: "active" | "paused" | "expired" | "cap_reached" = "active";
+    let destA = "";
+    let destB: string | null = null;
+    let splitPct = 50;
+
+    const cached = urlCache.get(slug);
+    if (cached) {
+      cacheStatus = "HIT";
+      destA = cached.destinationUrl;
+      destB = cached.abDestinationUrl ?? null;
+      splitPct = cached.abSplitPercent ?? 50;
+    } else {
+      const row = await db("short_urls").where({ slug }).first();
+      if (!row) {
+        res.status(404).json({ error: "Short URL not found." });
+        return;
+      }
+      destA = row.destination_url;
+      destB = row.ab_destination_url ?? null;
+      splitPct = row.ab_split_percent ?? 50;
+
+      if (!row.is_active) {
+        status = "paused";
+      } else if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) {
+        status = "expired";
+      } else if (row.max_clicks !== null && row.clicks >= row.max_clicks) {
+        status = "cap_reached";
+      } else {
+        cacheRecord(row);
+      }
+    }
+
+    const lookupMs = Number((Number(process.hrtime.bigint() - startNs) / 1_000_000).toFixed(2));
+    const isA = !destB || Math.random() * 100 < splitPct;
+    const selectedVariant = isA ? "A" : "B";
+    const resolvedDestination = isA ? destA : (destB as string);
+
+    // Live non-destructive destination health probe (3s timeout)
+    const probeStart = Date.now();
+    let destinationHealth: { reachable: boolean; httpStatus: number | null; latencyMs: number } = {
+      reachable: false,
+      httpStatus: null,
+      latencyMs: 0,
+    };
+
+    try {
+      const probe = await fetch(resolvedDestination, {
+        method: "HEAD",
+        redirect: "follow",
+        signal: AbortSignal.timeout(3000),
+      });
+      destinationHealth = {
+        reachable: probe.status < 400,
+        httpStatus: probe.status,
+        latencyMs: Date.now() - probeStart,
+      };
+    } catch {
+      destinationHealth = {
+        reachable: false,
+        httpStatus: null,
+        latencyMs: Date.now() - probeStart,
+      };
+    }
+
+    res.json({
+      data: {
+        slug,
+        status,
+        cacheStatus,
+        lookupMs,
+        abEnabled: Boolean(destB),
+        selectedVariant,
+        resolvedDestination,
+        destinationHealth,
+        requestId: res.getHeader("X-Request-Id"),
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/urls/:slug/trace error:", err);
+    res.status(500).json({ error: "Internal server error." });
+  }
+});
+
 // Delete Short URL
 app.delete("/api/urls/:slug", async (req, res) => {
   try {
@@ -715,3 +805,4 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
