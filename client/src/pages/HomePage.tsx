@@ -468,7 +468,7 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => urlInputRef.current?.focus()}
-            className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+            className="w-full rounded-xl velo-btn-primary px-4 py-2.5 text-xs"
           >
             + New Short Link
           </button>
@@ -584,7 +584,7 @@ export default function HomePage() {
             </div>
             <div className={`rounded-2xl border p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
-              <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{totalClicks}</p>
+              <p className={`mt-2 text-3xl font-bold tracking-tight ${dark ? "text-white" : "text-slate-900"}`}>{totalClicks}</p>
               <p className={`mt-1 text-xs ${muted}`}>Verified click events</p>
             </div>
             <div className={`rounded-2xl border p-5 ${cardBg}`}>
@@ -670,7 +670,7 @@ export default function HomePage() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+                      className="w-full rounded-xl velo-btn-primary px-4 py-2.5 text-sm"
                     >
                       {submitting ? "Creating..." : "Create Link"}
                     </button>
@@ -1340,3 +1340,4 @@ export default function HomePage() {
     </div>
   );
 }
+
