@@ -1284,39 +1284,38 @@ export default function HomePage() {
               </div>
             )}
 
-            {latestLink && false && (
-              <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${subCardBg}`}>
+            {latestLink ? (false && (<div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${subCardBg}`}>
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Short Link Ready
                   </p>
                   <a
-                    href={latestLink.shortUrl}
+                    href={latestLink?.shortUrl ?? ""}
                     target="_blank"
                     rel="noreferrer"
                     className="block truncate font-mono text-base font-bold hover:underline"
                   >
-                    {latestLink.shortUrl}
+                    {latestLink?.shortUrl ?? ""}
                   </a>
-                  <p className={`truncate text-xs ${muted}`}>{latestLink.destinationUrl}</p>
+                  <p className={`truncate text-xs ${muted}`}>{latestLink?.destinationUrl ?? ""}</p>
                   <div className="flex flex-wrap gap-2 pt-2">
                     <button
                       type="button"
-                      onClick={() => handleCopy(latestLink.shortUrl, latestLink.slug)}
+                      onClick={() => handleCopy(latestLink?.shortUrl ?? "", latestLink?.slug ?? "")}
                       className={`rounded-lg px-3 py-1.5 text-xs ${primaryBtn}`}
                     >
-                      {copiedSlug === latestLink.slug ? "Copied!" : "Copy Short Link"}
+                      {copiedSlug === latestLink?.slug ?? "" ? "Copied!" : "Copy Short Link"}
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleRunTrace(latestLink.slug)}
+                      onClick={() => handleRunTrace(latestLink?.slug ?? "")}
                       className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${btnGhost}`}
                     >
                       Check Health &amp; Speed
                     </button>
                     <a
-                      href={latestLink.shortUrl}
+                      href={latestLink?.shortUrl ?? ""}
                       target="_blank"
                       rel="noreferrer"
                       className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${btnGhost}`}
@@ -1332,13 +1331,12 @@ export default function HomePage() {
                   title="Open QR Code"
                 >
                   <img
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=${encodeURIComponent(latestLink.shortUrl)}`}
+                    src={`https://api.qrserver.com/v1/create-qr-code/?size=84x84&data=${encodeURIComponent(latestLink?.shortUrl ?? "")}`}
                     alt="QR Code"
                     className="h-20 w-20"
                   />
                 </button>
-              </div>
-            )}
+              </div>)) : null}
           </section>
 )}
 
@@ -1996,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
