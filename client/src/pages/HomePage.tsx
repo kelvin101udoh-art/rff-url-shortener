@@ -79,7 +79,7 @@ function formatRelativeDate(iso: string): string {
 
 export default function HomePage() {
   const [dark, setDark] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
@@ -437,7 +437,7 @@ export default function HomePage() {
     ? "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600 focus:ring-zinc-700/40"
     : "bg-white border-zinc-200 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400 focus:ring-zinc-900/10";
   const muted = dark ? "text-zinc-400" : "text-zinc-500";
-  const primaryBtn = dark ? "velo-btn-primary-dark" : "velo-btn-primary-light";
+  const primaryBtn = "velo-btn-primary";
   const btnGhost = dark
     ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 active:scale-[0.98]"
     : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]";
@@ -451,7 +451,7 @@ export default function HomePage() {
 
   const sidebarContent = (
     <>
-      <div className="flex h-16 items-center justify-between px-5 border-b border-inherit">
+      <div className="flex h-20 items-center justify-between px-5 border-b border-inherit">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-950 ring-1 ring-inset ring-white/10">
             <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -572,9 +572,8 @@ export default function HomePage() {
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Clean Enterprise Top Header */}
-        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-5 backdrop-blur-md transition-colors ${headerBg}`}>
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Sidebar Toggle (Desktop collapse + Mobile drawer) */}
+        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b px-6 backdrop-blur-xl transition-colors ${headerBg}`}>
+          <div className="flex items-center gap-3.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -585,29 +584,39 @@ export default function HomePage() {
                 }
               }}
               title="Toggle Sidebar"
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${btnGhost}`}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:border-emerald-500/40 ${btnGhost}`}
             >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               {!sidebarOpen && (
-                <div className="hidden lg:flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-950">
-                  <svg className="h-3.5 w-3.5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-                    <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="#34D399" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-sm">
+                  <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="veloHdrMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stopColor="#34D399" />
+                        <stop offset="100%" stopColor="#22D3EE" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloHdrMark)" />
                   </svg>
                 </div>
               )}
-              <h1 className="text-sm font-bold tracking-tight">Branded Links</h1>
+              <div className="leading-tight">
+                <h1 className="text-lg font-extrabold tracking-tight">Branded Links</h1>
+                <p className={`hidden sm:block text-xs ${muted}`}>
+                  Manage short links, A/B splits, and real-time click analytics.
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Centered Command Search */}
-          <div className="hidden md:flex flex-1 justify-center max-w-lg">
+          <div className="hidden md:flex flex-1 justify-center max-w-xl">
             <div className="relative w-full flex items-center">
-              <svg className={`pointer-events-none absolute left-3 h-3.5 w-3.5 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className={`pointer-events-none absolute left-3.5 h-4 w-4 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -615,29 +624,28 @@ export default function HomePage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search alias, title, destination, or campaign..."
-                className={`w-full rounded-lg border pl-9 pr-14 py-1.5 text-xs outline-none transition focus:ring-2 ${inputCls}`}
+                placeholder="Search alias, title, destination URL, or UTM campaign..."
+                className={`w-full rounded-xl border pl-10 pr-16 py-2.5 text-sm outline-none transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 ${inputCls}`}
               />
-              <kbd className={`pointer-events-none absolute right-2.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-zinc-50 text-zinc-400"}`}>
+              <kbd className={`pointer-events-none absolute right-3 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-zinc-100 text-zinc-500"}`}>
                 Ctrl K
               </kbd>
             </div>
           </div>
 
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
               title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${btnGhost}`}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:border-emerald-500/40 ${btnGhost}`}
             >
               {dark ? (
-                <svg className="h-3.5 w-3.5 text-zinc-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
                 </svg>
               ) : (
-                <svg className="h-3.5 w-3.5 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="h-4 w-4 text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                 </svg>
               )}
@@ -646,15 +654,18 @@ export default function HomePage() {
             <button
               type="button"
               onClick={loadLinks}
-              className={`shrink-0 whitespace-nowrap inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${btnGhost}`}
+              className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all hover:border-emerald-500/40 ${btnGhost}`}
             >
+              <svg className="h-3.5 w-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
               Refresh
             </button>
 
             <button
               type="button"
               onClick={() => urlInputRef.current?.focus()}
-              className={`shrink-0 whitespace-nowrap inline-flex h-8 items-center gap-1.5 rounded-lg px-3.5 text-xs ${primaryBtn}`}
+              className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl px-4 text-xs ${primaryBtn}`}
             >
               + New Link
             </button>
@@ -1424,3 +1435,4 @@ export default function HomePage() {
     </div>
   );
 }
+
