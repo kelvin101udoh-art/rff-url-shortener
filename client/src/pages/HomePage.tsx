@@ -386,6 +386,32 @@ export default function HomePage() {
     showToast(`Exported /${data.link.slug} analytics CSV`);
   }
 
+  function handleExportAllCsv() {
+    const rows = [
+      ["Slug", "Short URL", "Title", "Destination URL", "Clicks", "Status", "A/B Split", "Webhook URL", "Created At"],
+      ...links.map((item) => [
+        item.slug,
+        item.shortUrl,
+        item.title || "",
+        item.destinationUrl,
+        String(item.clicks),
+        item.isExpired ? "Expired" : item.isActive ? "Active" : "Paused",
+        item.abDestinationUrl ? `${item.abSplitPercent}/${100 - item.abSplitPercent}` : "None",
+        item.webhookUrl || "",
+        item.createdAt,
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const dlUrl = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = dlUrl;
+    a.download = "velo-workspace-links.csv";
+    a.click();
+    URL.revokeObjectURL(dlUrl);
+    showToast(`Exported ${links.length} links to CSV`);
+  }
+
   function openEditModal(item: ShortUrlRecord) {
     setEditingLink(item);
     setEditUrl(item.originalUrl);
@@ -448,7 +474,7 @@ export default function HomePage() {
 
   const sidebarContent = (
     <>
-      {/* Brand Header */}
+      {/* Brand Header + Close Button */}
       <div className={`flex h-20 items-center justify-between px-5 border-b ${dark ? "border-zinc-800/90" : "border-zinc-200/80"}`}>
         <div className="flex items-center gap-3 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-sm">
@@ -474,9 +500,13 @@ export default function HomePage() {
         </div>
         <button
           type="button"
-          onClick={() => setMobileMenuOpen(false)}
-          className={`lg:hidden rounded-lg p-1.5 ${muted} hover:bg-zinc-200/70 dark:hover:bg-zinc-800`}
+          onClick={() => {
+            setSidebarOpen(false);
+            setMobileMenuOpen(false);
+          }}
+          className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition ${btnGhost}`}
           aria-label="Close sidebar"
+          title="Close sidebar"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -484,43 +514,24 @@ export default function HomePage() {
         </button>
       </div>
 
-      {/* Navigation Sections */}
+      {/* Grouped Enterprise Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
-        {/* Section 1: Link Status Views */}
+        {/* Group 1: Links */}
         <div>
-          <p className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-widest ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
-            Workspace
-          </p>
-          <div className="space-y-1">
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+              Links
+            </span>
+          </div>
+          <div className="space-y-1 pl-2">
             {[
-              {
-                id: "all" as const,
-                label: "All Links",
-                count: links.length,
-                dot: "bg-emerald-500",
-                icon: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
-              },
-              {
-                id: "active" as const,
-                label: "Active",
-                count: activeCount,
-                dot: "bg-emerald-500",
-                icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
-              },
-              {
-                id: "paused" as const,
-                label: "Paused",
-                count: links.filter((l) => !l.isActive && !l.isExpired).length,
-                dot: "bg-amber-500",
-                icon: "M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z",
-              },
-              {
-                id: "expired" as const,
-                label: "Expired",
-                count: links.filter((l) => l.isExpired).length,
-                dot: "bg-red-500",
-                icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
-              },
+              { id: "all" as const, label: "Branded Links", count: links.length },
+              { id: "active" as const, label: "Active", count: activeCount },
+              { id: "paused" as const, label: "Paused", count: links.filter((l) => !l.isActive && !l.isExpired).length },
+              { id: "expired" as const, label: "Expired", count: links.filter((l) => l.isExpired).length },
             ].map((item) => {
               const active = statusFilter === item.id;
               return (
@@ -531,45 +542,18 @@ export default function HomePage() {
                     setStatusFilter(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[13px] transition-all duration-150 ${
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-all ${
                     active
                       ? dark
-                        ? "bg-zinc-800/90 text-white font-bold shadow-sm ring-1 ring-zinc-700/80"
+                        ? "bg-emerald-500/15 text-emerald-300 font-bold ring-1 ring-emerald-500/30"
                         : "bg-white text-zinc-950 font-bold shadow-sm ring-1 ring-zinc-200/90"
                       : dark
-                      ? "text-zinc-300 font-medium hover:bg-zinc-800/50 hover:text-white"
-                      : "text-zinc-600 font-medium hover:bg-white/70 hover:text-zinc-950"
+                      ? "text-zinc-400 font-medium hover:bg-zinc-800/60 hover:text-zinc-100"
+                      : "text-zinc-600 font-medium hover:bg-white/75 hover:text-zinc-950"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <svg
-                      className={`h-4 w-4 transition-colors ${
-                        active
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : dark
-                          ? "text-zinc-500 group-hover:text-zinc-300"
-                          : "text-zinc-400 group-hover:text-zinc-700"
-                      }`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={active ? 2.2 : 1.8}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-                    </svg>
-                    <span>{item.label}</span>
-                  </span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
-                      active
-                        ? dark
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15"
-                        : dark
-                        ? "bg-zinc-900 text-zinc-400"
-                        : "bg-zinc-200/60 text-zinc-600"
-                    }`}
-                  >
+                  <span>{item.label}</span>
+                  <span className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${active ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300" : dark ? "bg-zinc-900 text-zinc-400" : "bg-zinc-200/60 text-zinc-600"}`}>
                     {item.count}
                   </span>
                 </button>
@@ -578,28 +562,61 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Section 2: Quick Routing Modes */}
+        {/* Group 2: Analytics & Events */}
         <div>
-          <p className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-widest ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
-            Routing Tools
-          </p>
-          <div className="space-y-1">
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+              Analytics &amp; Events
+            </span>
+          </div>
+          <div className="space-y-1 pl-2">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("single");
+                setShowAdvanced(true);
+                setMobileMenuOpen(false);
+                showToast("Webhook URL field opened in Link Settings");
+              }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${dark ? "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100" : "text-zinc-600 hover:bg-white/75 hover:text-zinc-950"}`}
+            >
+              <span>Webhooks (HMAC)</span>
+              <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${dark ? "bg-emerald-500/15 text-emerald-300" : "bg-emerald-50 text-emerald-700"}`}>
+                {links.filter((l) => Boolean(l.webhookUrl)).length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                handleExportAllCsv();
+                setMobileMenuOpen(false);
+              }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${dark ? "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100" : "text-zinc-600 hover:bg-white/75 hover:text-zinc-950"}`}
+            >
+              <span>Export All CSV</span>
+              <span className={`text-[10px] font-semibold uppercase ${muted}`}>CSV</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Group 3: Platform Routing */}
+        <div>
+          <div className="flex items-center gap-2 px-3 pb-2">
+            <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span className={`text-[11px] font-bold uppercase tracking-wider ${dark ? "text-zinc-300" : "text-zinc-700"}`}>
+              Platform
+            </span>
+          </div>
+          <div className="space-y-1 pl-2">
             {[
-              {
-                id: "single" as const,
-                label: "Standard Short Link",
-                icon: "M13 10V3L4 14h7v7l9-11h-7z",
-              },
-              {
-                id: "ab" as const,
-                label: "A/B Traffic Split",
-                icon: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
-              },
-              {
-                id: "bulk" as const,
-                label: "Bulk Import (50)",
-                icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12",
-              },
+              { id: "single" as const, label: "Short Link Composer" },
+              { id: "ab" as const, label: "A/B Traffic Split" },
+              { id: "bulk" as const, label: "Bulk Import (50)" },
             ].map((tool) => {
               const selected = mode === tool.id;
               return (
@@ -612,26 +629,18 @@ export default function HomePage() {
                     setMobileMenuOpen(false);
                     setTimeout(() => urlInputRef.current?.focus(), 50);
                   }}
-                  className={`group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all duration-150 ${
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-all ${
                     selected
                       ? dark
-                        ? "bg-emerald-500/10 text-emerald-300 font-semibold"
-                        : "bg-emerald-50 text-emerald-800 font-semibold"
+                        ? "bg-zinc-800/80 text-white font-semibold"
+                        : "bg-white text-zinc-950 font-semibold shadow-sm ring-1 ring-zinc-200/80"
                       : dark
-                      ? "text-zinc-400 font-medium hover:bg-zinc-800/50 hover:text-zinc-200"
-                      : "text-zinc-600 font-medium hover:bg-white/70 hover:text-zinc-950"
+                      ? "text-zinc-400 font-medium hover:bg-zinc-800/60 hover:text-zinc-100"
+                      : "text-zinc-600 font-medium hover:bg-white/75 hover:text-zinc-950"
                   }`}
                 >
-                  <svg
-                    className={`h-4 w-4 ${selected ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400 group-hover:text-zinc-600"}`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={1.9}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d={tool.icon} />
-                  </svg>
                   <span>{tool.label}</span>
+                  {selected && <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />}
                 </button>
               );
             })}
@@ -1587,6 +1596,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
