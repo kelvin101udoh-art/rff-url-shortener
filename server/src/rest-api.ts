@@ -534,6 +534,56 @@ app.patch("/api/urls/:slug", async (req, res) => {
   }
 });
 
+// Global Workspace Analytics Overview (SQL Aggregations across all links)
+app.get("/api/analytics/overview", async (_req, res) => {
+  try {
+    const [totals, uniqueRow, byDevice, byBrowser, byReferrer, dailyTimeline, topLinks] =
+      await Promise.all([
+        db("short_urls").count("* as totalLinks").sum("clicks as totalClicks").first(),
+        db("click_events").countDistinct("ip_hash as uniqueVisitors").first(),
+        db("click_events")
+          .select("device_type as label")
+          .count("* as count")
+          .groupBy("device_type")
+          .orderBy("count", "desc"),
+        db("click_events")
+          .select("browser as label")
+          .count("* as count")
+          .groupBy("browser")
+          .orderBy("count", "desc"),
+        db("click_events")
+          .select("referrer as label")
+          .count("* as count")
+          .groupBy("referrer")
+          .orderBy("count", "desc")
+          .limit(10),
+        db("click_events")
+          .where("clicked_at", ">=", db.raw("NOW() - INTERVAL '7 days'"))
+          .select(db.raw("TO_CHAR(DATE_TRUNC('day', clicked_at), 'YYYY-MM-DD') as date"))
+          .count("* as count")
+          .groupByRaw("DATE_TRUNC('day', clicked_at)")
+          .orderByRaw("DATE_TRUNC('day', clicked_at) ASC"),
+        db("short_urls").orderBy("clicks", "desc").limit(10),
+      ]);
+
+    res.json({
+      data: {
+        totalLinks: Number(totals?.totalLinks || 0),
+        totalClicks: Number(totals?.totalClicks || 0),
+        uniqueVisitors: Number(uniqueRow?.uniqueVisitors || 0),
+        devices: byDevice.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        browsers: byBrowser.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        referrers: byReferrer.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        dailyClicks: dailyTimeline.map((r: any) => ({ date: r.date, count: Number(r.count) })),
+        topLinks: topLinks.map(formatUrlRecord),
+        cache: urlCache.getStats(),
+      },
+    });
+  } catch (err) {
+    console.error("GET /api/analytics/overview error:", err);
+    res.status(500).json({ error: "Failed to load workspace analytics." });
+  }
+});
 // Rich Per-Link Analytics Endpoint (includes A/B Variant Split)
 app.get("/api/urls/:slug/analytics", async (req, res) => {
   try {
@@ -841,5 +891,6 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 

@@ -193,3 +193,20 @@ export async function testLinkWebhook(slug: string): Promise<{
   });
   return handleResponse(res);
 }
+
+export interface WorkspaceAnalytics {
+  totalLinks: number;
+  totalClicks: number;
+  uniqueVisitors: number;
+  devices: Array<{ label: string; count: number }>;
+  browsers: Array<{ label: string; count: number }>;
+  referrers: Array<{ label: string; count: number }>;
+  dailyClicks: Array<{ date: string; count: number }>;
+  topLinks: ShortUrlRecord[];
+  cache: CacheStats;
+}
+
+export async function fetchWorkspaceAnalytics(): Promise<{ data: WorkspaceAnalytics }> {
+  const res = await fetch(`${API_BASE}/api/analytics/overview`);
+  return handleResponse(res);
+}

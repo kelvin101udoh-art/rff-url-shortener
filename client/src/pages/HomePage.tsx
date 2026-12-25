@@ -6,6 +6,8 @@ import {
   deleteShortUrl,
   fetchLinkAnalytics,
   fetchUrls,
+  fetchWorkspaceAnalytics,
+  WorkspaceAnalytics,
   LinkAnalytics,
   ShortUrlRecord,
   TraceResult,
@@ -80,6 +82,9 @@ function formatRelativeDate(iso: string): string {
 
 export default function HomePage() {
   const [dark, setDark] = useState(false);
+  const [activeView, setActiveView] = useState<"links" | "analytics">("links");
+  const [workspaceAnalytics, setWorkspaceAnalytics] = useState<WorkspaceAnalytics | null>(null);
+  const [loadingWorkspaceAnalytics, setLoadingWorkspaceAnalytics] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -156,6 +161,18 @@ export default function HomePage() {
       setLoadingLinks(false);
     }
   }, [statusFilter]);
+
+  const loadWorkspaceAnalytics = useCallback(async () => {
+    setLoadingWorkspaceAnalytics(true);
+    try {
+      const { data } = await fetchWorkspaceAnalytics();
+      setWorkspaceAnalytics(data);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to load workspace analytics.");
+    } finally {
+      setLoadingWorkspaceAnalytics(false);
+    }
+  }, []);
 
   useEffect(() => {
     loadLinks();
@@ -540,6 +557,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setStatusFilter(item.id);
+                    setActiveView("links");
                     setMobileMenuOpen(false);
                   }}
                   className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-all ${
@@ -625,6 +643,7 @@ export default function HomePage() {
                   type="button"
                   onClick={() => {
                     setMode(tool.id);
+                    setActiveView("links");
                     setFormError(null);
                     setMobileMenuOpen(false);
                     setTimeout(() => urlInputRef.current?.focus(), 50);
@@ -804,6 +823,166 @@ export default function HomePage() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl space-y-6 p-6">
+          {activeView === "analytics" ? (
+            <div className="space-y-6">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div>
+                  <h2 className="text-lg font-extrabold tracking-tight">Workspace Analytics</h2>
+                  <p className={`text-xs ${muted}`}>
+                    Real-time PostgreSQL click aggregations, audience telemetry, and top-performing links.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("links")}
+                    className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${btnGhost}`}
+                  >
+                    &larr; Back to Links
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportAllCsv}
+                    className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${btnGhost}`}
+                  >
+                    Export CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={loadWorkspaceAnalytics}
+                    className={`rounded-xl px-4 py-2 text-xs ${primaryBtn}`}
+                  >
+                    {loadingWorkspaceAnalytics ? "Refreshing..." : "Refresh Data"}
+                  </button>
+                </div>
+              </div>
+
+              {loadingWorkspaceAnalytics && !workspaceAnalytics ? (
+                <div className={`rounded-xl p-12 text-center text-sm ${cardBg} ${muted}`}>
+                  Aggregating workspace telemetry...
+                </div>
+              ) : workspaceAnalytics ? (
+                <>
+                  <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className={`rounded-xl p-5 ${cardBg}`}>
+                      <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
+                      <p className="mt-2 text-2xl font-bold tracking-tight">{workspaceAnalytics.totalClicks}</p>
+                      <p className={`mt-1 text-xs ${muted}`}>Across all workspace links</p>
+                    </div>
+                    <div className={`rounded-xl p-5 ${cardBg}`}>
+                      <p className={`text-xs font-medium ${muted}`}>Unique Visitors</p>
+                      <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">{workspaceAnalytics.uniqueVisitors}</p>
+                      <p className={`mt-1 text-xs ${muted}`}>SHA-256 anonymized IPs</p>
+                    </div>
+                    <div className={`rounded-xl p-5 ${cardBg}`}>
+                      <p className={`text-xs font-medium ${muted}`}>Total Links</p>
+                      <p className="mt-2 text-2xl font-bold tracking-tight">{workspaceAnalytics.totalLinks}</p>
+                      <p className={`mt-1 text-xs ${muted}`}>{activeCount} currently active</p>
+                    </div>
+                    <div className={`rounded-xl p-5 ${cardBg}`}>
+                      <p className={`text-xs font-medium ${muted}`}>Edge Cache Hit Rate</p>
+                      <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">{workspaceAnalytics.cache.hitRate}%</p>
+                      <p className={`mt-1 text-xs ${muted}`}>{workspaceAnalytics.cache.hits} hits / {workspaceAnalytics.cache.misses} misses</p>
+                    </div>
+                  </section>
+
+                  <section className={`rounded-xl p-6 ${cardBg}`}>
+                    <h3 className="text-sm font-bold">7-Day Click Velocity</h3>
+                    <p className={`text-xs ${muted}`}>Daily verified redirect volume across your workspace.</p>
+                    {workspaceAnalytics.dailyClicks.length === 0 ? (
+                      <p className={`mt-6 py-6 text-center text-xs ${muted}`}>No click events recorded in the last 7 days yet.</p>
+                    ) : (
+                      <div className="mt-5 space-y-2.5">
+                        {workspaceAnalytics.dailyClicks.map((d) => {
+                          const maxDay = Math.max(1, ...workspaceAnalytics.dailyClicks.map((x) => x.count));
+                          const pct = Math.max(6, Math.round((d.count / maxDay) * 100));
+                          return (
+                            <div key={d.date} className="flex items-center gap-3 text-xs">
+                              <span className={`w-24 font-mono ${muted}`}>{d.date}</span>
+                              <div className={`h-2.5 flex-1 overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-100"}`}>
+                                <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500" style={{ width: `${pct}%` }} />
+                              </div>
+                              <span className="w-10 text-right font-mono font-semibold">{d.count}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="grid gap-4 md:grid-cols-3">
+                    {[
+                      { title: "Devices", rows: workspaceAnalytics.devices },
+                      { title: "Browsers", rows: workspaceAnalytics.browsers },
+                      { title: "Top Referrers", rows: workspaceAnalytics.referrers },
+                    ].map((panel) => {
+                      const panelTotal = Math.max(1, panel.rows.reduce((s, r) => s + r.count, 0));
+                      return (
+                        <div key={panel.title} className={`rounded-xl p-5 ${cardBg}`}>
+                          <h3 className="text-xs font-bold uppercase tracking-wider">{panel.title}</h3>
+                          {panel.rows.length === 0 ? (
+                            <p className={`mt-4 text-xs ${muted}`}>No data recorded yet</p>
+                          ) : (
+                            <div className="mt-3 space-y-2.5">
+                              {panel.rows.map((r) => {
+                                const pct = Math.round((r.count / panelTotal) * 100);
+                                return (
+                                  <div key={r.label} className="space-y-1 text-xs">
+                                    <div className="flex justify-between gap-2">
+                                      <span className="truncate font-medium">{r.label}</span>
+                                      <span className="font-mono font-semibold text-emerald-600">{r.count} ({pct}%)</span>
+                                    </div>
+                                    <div className={`h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-100"}`}>
+                                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </section>
+
+                  <section className={`rounded-xl p-6 ${cardBg}`}>
+                    <h3 className="text-sm font-bold">Top Performing Links</h3>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className={`border-b ${dark ? "border-zinc-800 text-zinc-400" : "border-zinc-200 text-zinc-500"}`}>
+                            <th className="pb-2.5 font-semibold">Short Link</th>
+                            <th className="pb-2.5 font-semibold">Destination</th>
+                            <th className="pb-2.5 font-semibold text-right">Clicks</th>
+                            <th className="pb-2.5 font-semibold text-right">Inspect</th>
+                          </tr>
+                        </thead>
+                        <tbody className={`divide-y ${dark ? "divide-zinc-800/80" : "divide-zinc-100"}`}>
+                          {workspaceAnalytics.topLinks.map((item) => (
+                            <tr key={item.id}>
+                              <td className="py-3 font-mono font-semibold text-emerald-600">/{item.slug}</td>
+                              <td className={`py-3 max-w-md truncate ${muted}`}>{item.destinationUrl}</td>
+                              <td className="py-3 text-right font-mono font-bold">{item.clicks}</td>
+                              <td className="py-3 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenAnalytics(item.slug)}
+                                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium ${btnGhost}`}
+                                >
+                                  Details
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                </>
+              ) : null}
+            </div>
+          ) : (
+            <>
           {/* KPI Row */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className={`rounded-xl p-5 ${cardBg}`}>
@@ -1337,6 +1516,8 @@ export default function HomePage() {
               </div>
             )}
           </section>
+            </>
+          )}
         </main>
       </div>
 
@@ -1596,6 +1777,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
