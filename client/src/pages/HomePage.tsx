@@ -46,12 +46,15 @@ function buildPreviewUrl(
 }
 
 export default function HomePage() {
-  // Creation mode
   const [mode, setMode] = useState<"single" | "bulk">("single");
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [customSlug, setCustomSlug] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
+  const [maxClicks, setMaxClicks] = useState("");
+  const [abUrl, setAbUrl] = useState("");
+  const [abSplitPercent, setAbSplitPercent] = useState(50);
+
   const [utmSource, setUtmSource] = useState("");
   const [utmMedium, setUtmMedium] = useState("");
   const [utmCampaign, setUtmCampaign] = useState("");
@@ -61,11 +64,11 @@ export default function HomePage() {
   const [bulkMessage, setBulkMessage] = useState<string | null>(null);
 
   const [showOptions, setShowOptions] = useState(false);
+  const [showAb, setShowAb] = useState(false);
   const [showUtm, setShowUtm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Dashboard state
   const [latestLink, setLatestLink] = useState<ShortUrlRecord | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [links, setLinks] = useState<ShortUrlRecord[]>([]);
@@ -76,15 +79,14 @@ export default function HomePage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "paused" | "expired">("all");
   const [busySlug, setBusySlug] = useState<string | null>(null);
 
-  // Analytics modal state
   const [analyticsData, setAnalyticsData] = useState<LinkAnalytics | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
 
-  // Edit modal state
   const [editingLink, setEditingLink] = useState<ShortUrlRecord | null>(null);
   const [editUrl, setEditUrl] = useState("");
   const [editTitle, setEditTitle] = useState("");
   const [editExpiresAt, setEditExpiresAt] = useState("");
+  const [editMaxClicks, setEditMaxClicks] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadLinks = useCallback(async () => {
@@ -156,6 +158,10 @@ export default function HomePage() {
       setFormError("Please enter a valid public URL starting with http:// or https://.");
       return;
     }
+    if (abUrl.trim() && !isValidHttpUrl(abUrl)) {
+      setFormError("Variant B URL must be a valid http:// or https:// URL.");
+      return;
+    }
     if (customSlug.trim() && !/^[a-zA-Z0-9_-]{3,32}$/.test(customSlug.trim())) {
       setFormError("Custom slug must be 3-32 characters (letters, numbers, hyphens, underscores).");
       return;
@@ -169,6 +175,9 @@ export default function HomePage() {
     try {
       const { data } = await createShortUrl({
         url: url.trim(),
+        abUrl: abUrl.trim() || undefined,
+        abSplitPercent: abUrl.trim() ? abSplitPercent : undefined,
+        maxClicks: maxClicks.trim() ? Number(maxClicks) : undefined,
         title: title.trim() || undefined,
         customSlug: customSlug.trim() || undefined,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
@@ -181,6 +190,9 @@ export default function HomePage() {
 
       setLatestLink(data);
       setUrl("");
+      setAbUrl("");
+      setAbSplitPercent(50);
+      setMaxClicks("");
       setTitle("");
       setCustomSlug("");
       setExpiresAt("");
@@ -257,6 +269,7 @@ export default function HomePage() {
     setEditExpiresAt(
       item.expiresAt ? new Date(item.expiresAt).toISOString().slice(0, 16) : ""
     );
+    setEditMaxClicks(item.maxClicks !== null ? String(item.maxClicks) : "");
   }
 
   async function handleSaveEdit(e: FormEvent) {
@@ -268,6 +281,7 @@ export default function HomePage() {
         url: editUrl.trim(),
         title: editTitle.trim() || null,
         expiresAt: editExpiresAt ? new Date(editExpiresAt).toISOString() : null,
+        maxClicks: editMaxClicks.trim() ? Number(editMaxClicks) : null,
       });
       setEditingLink(null);
       await loadLinks();
@@ -304,7 +318,7 @@ export default function HomePage() {
                 ShortLink
               </h1>
               <p className="text-xs text-slate-500">
-                Enterprise URL Shortener, Dynamic Routing &amp; Analytics
+                Enterprise URL Shortener, A/B Split Routing &amp; Analytics
               </p>
             </div>
           </div>
@@ -319,13 +333,12 @@ export default function HomePage() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-8 px-4 py-8">
-        {/* Hero Shortener Card */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-xl font-bold text-slate-900">Create Short Links</h2>
               <p className="mt-0.5 text-sm text-slate-500">
-                Instant LRU-cached redirects with custom slugs, expiration, and UTM attribution.
+                LRU-cached redirects with A/B split testing, self-destruct click caps, and UTM tracking.
               </p>
             </div>
             <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
@@ -370,13 +383,20 @@ export default function HomePage() {
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-3 pt-1">
+              <div className="flex flex-wrap gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowOptions((v) => !v)}
                   className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
-                  {showOptions ? "- Hide Link Options" : "+ Title, Custom Slug & Expiry"}
+                  {showOptions ? "- Hide Link Options" : "+ Title, Slug, Expiry & Click Cap"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAb((v) => !v)}
+                  className="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                >
+                  {showAb ? "- Hide A/B Split Test" : "+ A/B Split Testing"}
                 </button>
                 <button
                   type="button"
@@ -388,23 +408,19 @@ export default function HomePage() {
               </div>
 
               {showOptions && (
-                <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Link Title (optional)
-                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Link Title</label>
                     <input
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder="e.g. Q1 Launch Hero"
+                      placeholder="e.g. Q1 Launch"
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Custom Slug (optional)
-                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Custom Slug</label>
                     <input
                       type="text"
                       value={customSlug}
@@ -414,14 +430,56 @@ export default function HomePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700">
-                      Expiration Date &amp; Time
-                    </label>
+                    <label className="block text-xs font-semibold text-slate-700">Expires At</label>
                     <input
                       type="datetime-local"
                       value={expiresAt}
                       onChange={(e) => setExpiresAt(e.target.value)}
                       className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Max Clicks (Self-Destruct)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={maxClicks}
+                      onChange={(e) => setMaxClicks(e.target.value)}
+                      placeholder="e.g. 100"
+                      className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {showAb && (
+                <div className="grid gap-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 sm:grid-cols-3">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-indigo-900">
+                      Variant B Destination URL (optional)
+                    </label>
+                    <input
+                      type="url"
+                      value={abUrl}
+                      onChange={(e) => setAbUrl(e.target.value)}
+                      placeholder="https://example.com/landing-page-b"
+                      className="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-indigo-900">
+                      Traffic Split: {abSplitPercent}% A / {100 - abSplitPercent}% B
+                    </label>
+                    <input
+                      type="range"
+                      min={10}
+                      max={90}
+                      step={5}
+                      value={abSplitPercent}
+                      onChange={(e) => setAbSplitPercent(Number(e.target.value))}
+                      className="mt-3 w-full accent-indigo-600"
                     />
                   </div>
                 </div>
@@ -509,7 +567,7 @@ export default function HomePage() {
             <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                  Short Link Ready
+                  Short Link Ready {latestLink.abDestinationUrl ? "· A/B Split Active" : ""}
                 </p>
                 <a
                   href={latestLink.shortUrl}
@@ -551,7 +609,6 @@ export default function HomePage() {
           )}
         </section>
 
-        {/* KPI & Cache Strip */}
         <section className="grid gap-4 sm:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-xs font-medium text-slate-500">Total Links</p>
@@ -578,7 +635,6 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Links Management Table */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex flex-wrap items-center gap-2">
@@ -635,7 +691,7 @@ export default function HomePage() {
                   {filteredLinks.map((item) => (
                     <tr key={item.id} className="hover:bg-slate-50/70">
                       <td className="py-3 pr-4">
-                        <div className="font-medium">
+                        <div className="flex flex-wrap items-center gap-1.5 font-medium">
                           <a
                             href={item.shortUrl}
                             target="_blank"
@@ -644,8 +700,13 @@ export default function HomePage() {
                           >
                             /{item.slug}
                           </a>
+                          {item.abDestinationUrl && (
+                            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800">
+                              A/B {item.abSplitPercent}/{100 - item.abSplitPercent}
+                            </span>
+                          )}
                           {item.utm.utmCampaign && (
-                            <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">
                               {item.utm.utmCampaign}
                             </span>
                           )}
@@ -659,11 +720,16 @@ export default function HomePage() {
                       </td>
                       <td className="py-3 pr-4 font-semibold text-slate-800">
                         {item.clicks}
+                        {item.maxClicks !== null && (
+                          <span className="text-xs font-normal text-slate-400">
+                            {" "}/ {item.maxClicks}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3 pr-4">
                         {item.isExpired ? (
                           <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700">
-                            Expired
+                            {item.isClickLimitReached ? "Cap Reached" : "Expired"}
                           </span>
                         ) : !item.isActive ? (
                           <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
@@ -766,6 +832,26 @@ export default function HomePage() {
                   </div>
                 </div>
 
+                {analyticsData.link.abDestinationUrl && (
+                  <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-4">
+                    <h4 className="text-xs font-semibold uppercase text-purple-900">
+                      A/B Split Test Results ({analyticsData.link.abSplitPercent}% A /{" "}
+                      {100 - analyticsData.link.abSplitPercent}% B)
+                    </h4>
+                    <div className="mt-2 grid grid-cols-2 gap-3 text-sm">
+                      {["A", "B"].map((v) => {
+                        const hit = analyticsData.variants.find((x) => x.label === v)?.count ?? 0;
+                        return (
+                          <div key={v} className="rounded-lg bg-white p-3 shadow-sm">
+                            <p className="text-xs font-semibold text-slate-500">Variant {v}</p>
+                            <p className="text-xl font-bold text-purple-700">{hit} clicks</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <h4 className="text-xs font-semibold uppercase text-slate-500">
                     7-Day Click Trend
@@ -833,9 +919,7 @@ export default function HomePage() {
             onSubmit={handleSaveEdit}
             className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
           >
-            <h3 className="text-lg font-bold text-slate-900">
-              Edit /{editingLink.slug}
-            </h3>
+            <h3 className="text-lg font-bold text-slate-900">Edit /{editingLink.slug}</h3>
             <div>
               <label className="block text-xs font-semibold text-slate-700">Title</label>
               <input
@@ -846,9 +930,7 @@ export default function HomePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Destination URL
-              </label>
+              <label className="block text-xs font-semibold text-slate-700">Destination URL</label>
               <input
                 type="url"
                 required
@@ -857,16 +939,27 @@ export default function HomePage() {
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Expiration (leave empty for no expiry)
-              </label>
-              <input
-                type="datetime-local"
-                value={editExpiresAt}
-                onChange={(e) => setEditExpiresAt(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Expiration</label>
+                <input
+                  type="datetime-local"
+                  value={editExpiresAt}
+                  onChange={(e) => setEditExpiresAt(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700">Max Clicks</label>
+                <input
+                  type="number"
+                  min={1}
+                  value={editMaxClicks}
+                  onChange={(e) => setEditMaxClicks(e.target.value)}
+                  placeholder="Unlimited"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button

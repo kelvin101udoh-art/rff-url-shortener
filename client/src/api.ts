@@ -14,6 +14,11 @@ export interface ShortUrlRecord {
   shortUrl: string;
   originalUrl: string;
   destinationUrl: string;
+  abOriginalUrl: string | null;
+  abDestinationUrl: string | null;
+  abSplitPercent: number;
+  maxClicks: number | null;
+  isClickLimitReached: boolean;
   utm: UtmParams;
   expiresAt: string | null;
   isExpired: boolean;
@@ -42,11 +47,15 @@ export interface LinkAnalytics {
   devices: AnalyticsBreakdown[];
   browsers: AnalyticsBreakdown[];
   referrers: AnalyticsBreakdown[];
+  variants: AnalyticsBreakdown[];
   dailyClicks: Array<{ date: string; count: number }>;
 }
 
 export interface CreateUrlPayload {
   url: string;
+  abUrl?: string;
+  abSplitPercent?: number;
+  maxClicks?: number;
   title?: string;
   customSlug?: string;
   expiresAt?: string;
@@ -59,6 +68,9 @@ export interface CreateUrlPayload {
 
 export interface UpdateUrlPayload {
   url?: string;
+  abUrl?: string | null;
+  abSplitPercent?: number;
+  maxClicks?: number | null;
   title?: string | null;
   isActive?: boolean;
   expiresAt?: string | null;
