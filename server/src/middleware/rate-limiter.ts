@@ -1,0 +1,27 @@
+﻿import { NextFunction, Request, Response } from "express";
+
+export function createRateLimiter(maxRequests = 60, windowMs = 60_000) {
+  const hits = new Map<string, number[]>();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    const now = Date.now();
+    const windowStart = now - windowMs;
+
+    const timestamps = (hits.get(key) || []).filter((t) => t > windowStart);
+
+    if (timestamps.length >= maxRequests) {
+      const retryAfterSec = Math.ceil((timestamps[0] + windowMs - now) / 1000);
+      res.setHeader("Retry-After", String(Math.max(1, retryAfterSec)));
+      return res.status(429).json({
+        error: "Too many requests. Please wait a moment before shortening more links.",
+      });
+    }
+
+    timestamps.push(now);
+    hits.set(key, timestamps);
+    next();
+  };
+}
+
+export const createUrlRateLimiter = createRateLimiter(60, 60_000);
