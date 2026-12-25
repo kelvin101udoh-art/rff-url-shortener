@@ -25,7 +25,6 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(cors());
 app.use(express.json({ limit: "16kb" }));
 
-// Request ID tracing middleware
 app.use((req, res, next) => {
   const reqId = (req.headers["x-request-id"] as string) || crypto.randomUUID();
   res.setHeader("X-Request-Id", reqId);
@@ -35,8 +34,11 @@ app.use((req, res, next) => {
 const BASE_URL = process.env.SHORT_BASE_URL || "http://localhost:8000";
 
 function formatUrlRecord(row: any) {
-  const isExpired =
+  const isTimeExpired =
     row.expires_at !== null && new Date(row.expires_at).getTime() <= Date.now();
+  const isClickLimitReached =
+    row.max_clicks !== null && row.max_clicks !== undefined && row.clicks >= row.max_clicks;
+
   return {
     id: row.id,
     slug: row.slug,
@@ -45,6 +47,11 @@ function formatUrlRecord(row: any) {
     shortUrl: `${BASE_URL}/${row.slug}`,
     originalUrl: row.original_url,
     destinationUrl: row.destination_url,
+    abOriginalUrl: row.ab_original_url ?? null,
+    abDestinationUrl: row.ab_destination_url ?? null,
+    abSplitPercent: row.ab_split_percent ?? 50,
+    maxClicks: row.max_clicks ?? null,
+    isClickLimitReached,
     utm: {
       utmSource: row.utm_source,
       utmMedium: row.utm_medium,
@@ -53,15 +60,27 @@ function formatUrlRecord(row: any) {
       utmContent: row.utm_content,
     },
     expiresAt: row.expires_at,
-    isExpired,
+    isExpired: isTimeExpired || isClickLimitReached,
     clicks: row.clicks,
     lastClickedAt: row.last_clicked_at,
     createdAt: row.createdAt,
   };
 }
 
+function cacheRecord(row: any) {
+  urlCache.set(row.slug, {
+    slug: row.slug,
+    destinationUrl: row.destination_url,
+    abDestinationUrl: row.ab_destination_url ?? null,
+    abSplitPercent: row.ab_split_percent ?? 50,
+    expiresAt: row.expires_at,
+    maxClicks: row.max_clicks ?? null,
+    clicks: row.clicks ?? 0,
+  });
+}
+
 app.get("/", (_req, res) => {
-  res.json({ service: "url-shortener", version: "2.0.0", status: "ok" });
+  res.json({ service: "url-shortener", version: "2.1.0", status: "ok" });
 });
 
 app.get("/health", async (_req, res) => {
@@ -73,11 +92,14 @@ app.get("/health", async (_req, res) => {
   }
 });
 
-// Create Short URL
+// Create Short URL (supports A/B Split Testing + Max-Clicks Cap)
 app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
   try {
     const {
       url,
+      abUrl,
+      abSplitPercent,
+      maxClicks,
       title,
       customSlug,
       expiresAt,
@@ -94,6 +116,39 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
           "Please provide a valid public http:// or https:// URL (private IPs and self-loops are blocked).",
       });
       return;
+    }
+
+    let parsedAbOriginal: string | null = null;
+    let parsedAbDest: string | null = null;
+    let splitPct = 50;
+
+    if (abUrl && typeof abUrl === "string" && abUrl.trim()) {
+      if (!validateUrl(abUrl, BASE_URL)) {
+        res.status(400).json({ error: "Variant B URL must be a valid public http:// or https:// URL." });
+        return;
+      }
+      parsedAbOriginal = abUrl.trim();
+      parsedAbDest = buildDestinationUrl(parsedAbOriginal, {
+        utmSource,
+        utmMedium,
+        utmCampaign,
+        utmTerm,
+        utmContent,
+      });
+      const candidatePct = Number(abSplitPercent);
+      if (!Number.isNaN(candidatePct) && candidatePct >= 1 && candidatePct <= 99) {
+        splitPct = Math.round(candidatePct);
+      }
+    }
+
+    let parsedMaxClicks: number | null = null;
+    if (maxClicks !== undefined && maxClicks !== null && maxClicks !== "") {
+      const n = Number(maxClicks);
+      if (!Number.isInteger(n) || n < 1 || n > 10_000_000) {
+        res.status(400).json({ error: "Max clicks must be a positive integer." });
+        return;
+      }
+      parsedMaxClicks = n;
     }
 
     let parsedExpiresAt: Date | null = null;
@@ -119,9 +174,7 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
       slug = customSlug.trim();
       const existing = await db("short_urls").where({ slug }).first();
       if (existing) {
-        res
-          .status(409)
-          .json({ error: `The custom slug "${slug}" is already taken.` });
+        res.status(409).json({ error: `The custom slug "${slug}" is already taken.` });
         return;
       }
     } else {
@@ -134,9 +187,7 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
         }
       }
       if (!slug) {
-        res
-          .status(500)
-          .json({ error: "Failed to generate a unique slug. Please retry." });
+        res.status(500).json({ error: "Failed to generate a unique slug. Please retry." });
         return;
       }
     }
@@ -156,6 +207,10 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
         is_active: true,
         original_url: url.trim(),
         destination_url: destinationUrl,
+        ab_original_url: parsedAbOriginal,
+        ab_destination_url: parsedAbDest,
+        ab_split_percent: splitPct,
+        max_clicks: parsedMaxClicks,
         utm_source: utmSource?.trim() || null,
         utm_medium: utmMedium?.trim() || null,
         utm_campaign: utmCampaign?.trim() || null,
@@ -165,12 +220,7 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
       })
       .returning("*");
 
-    urlCache.set(created.slug, {
-      slug: created.slug,
-      destinationUrl: created.destination_url,
-      expiresAt: created.expires_at,
-    });
-
+    cacheRecord(created);
     res.status(201).json({ data: formatUrlRecord(created) });
   } catch (err: any) {
     if (err?.code === "23505") {
@@ -231,7 +281,11 @@ app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
         }
       }
 
-      if (!slug) { errors.push({ index: i, error: "Could not allocate unique slug." }); continue; }
+      if (!slug) {
+        errors.push({ index: i, error: "Could not allocate unique slug." });
+        continue;
+      }
+
       const destinationUrl = buildDestinationUrl(rawUrl, {
         utmSource: entry.utmSource,
         utmMedium: entry.utmMedium,
@@ -256,11 +310,7 @@ app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
         })
         .returning("*");
 
-      urlCache.set(created.slug, {
-        slug: created.slug,
-        destinationUrl: created.destination_url,
-        expiresAt: created.expires_at,
-      });
+      cacheRecord(created);
       createdLinks.push(formatUrlRecord(created));
     }
 
@@ -275,7 +325,7 @@ app.post("/api/urls/bulk", createUrlRateLimiter, async (req, res) => {
   }
 });
 
-// List Short URLs (with pagination, status filter, and search)
+// List Short URLs
 app.get("/api/urls", async (req, res) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -295,11 +345,15 @@ app.get("/api/urls", async (req, res) => {
     if (status === "paused") {
       query.andWhere("is_active", false);
     } else if (status === "expired") {
-      query.whereNotNull("expires_at").andWhere("expires_at", "<=", db.fn.now());
+      query.where((qb) => {
+        qb.where((sub) => sub.whereNotNull("expires_at").andWhere("expires_at", "<=", db.fn.now()))
+          .orWhere((sub) => sub.whereNotNull("max_clicks").andWhereRaw("clicks >= max_clicks"));
+      });
     } else if (status === "active") {
       query
         .andWhere("is_active", true)
-        .andWhere((qb) => qb.whereNull("expires_at").orWhere("expires_at", ">", db.fn.now()));
+        .andWhere((qb) => qb.whereNull("expires_at").orWhere("expires_at", ">", db.fn.now()))
+        .andWhere((qb) => qb.whereNull("max_clicks").orWhereRaw("clicks < max_clicks"));
     }
 
     const [{ count }] = await query.clone().count("* as count");
@@ -340,7 +394,7 @@ app.get("/api/urls/:slug", async (req, res) => {
   }
 });
 
-// Dynamic Link Update (PATCH) with immediate LRU cache invalidation
+// Dynamic Link Update (PATCH) with LRU Cache Invalidation
 app.patch("/api/urls/:slug", async (req, res) => {
   try {
     const existing = await db("short_urls").where({ slug: req.params.slug }).first();
@@ -349,14 +403,24 @@ app.patch("/api/urls/:slug", async (req, res) => {
       return;
     }
 
-    const { url, title, isActive, expiresAt, utmSource, utmMedium, utmCampaign, utmTerm, utmContent } =
-      req.body ?? {};
+    const {
+      url,
+      abUrl,
+      abSplitPercent,
+      maxClicks,
+      title,
+      isActive,
+      expiresAt,
+      utmSource,
+      utmMedium,
+      utmCampaign,
+      utmTerm,
+      utmContent,
+    } = req.body ?? {};
 
     const nextOriginalUrl = url !== undefined ? String(url).trim() : existing.original_url;
     if (url !== undefined && !validateUrl(nextOriginalUrl, BASE_URL)) {
-      res.status(400).json({
-        error: "Please provide a valid public http:// or https:// URL.",
-      });
+      res.status(400).json({ error: "Please provide a valid public http:// or https:// URL." });
       return;
     }
 
@@ -370,6 +434,18 @@ app.patch("/api/urls/:slug", async (req, res) => {
         return;
       }
       nextExpiresAt = parsed.toISOString();
+    }
+
+    let nextMaxClicks = existing.max_clicks;
+    if (maxClicks === null || maxClicks === "") {
+      nextMaxClicks = null;
+    } else if (maxClicks !== undefined) {
+      const n = Number(maxClicks);
+      if (!Number.isInteger(n) || n < 1) {
+        res.status(400).json({ error: "Max clicks must be a positive integer." });
+        return;
+      }
+      nextMaxClicks = n;
     }
 
     const nextUtm = {
@@ -388,6 +464,31 @@ app.patch("/api/urls/:slug", async (req, res) => {
       utmContent: nextUtm.utmContent ?? undefined,
     });
 
+    let nextAbOriginal = existing.ab_original_url;
+    let nextAbDest = existing.ab_destination_url;
+    if (abUrl === null || abUrl === "") {
+      nextAbOriginal = null;
+      nextAbDest = null;
+    } else if (abUrl !== undefined) {
+      if (!validateUrl(String(abUrl), BASE_URL)) {
+        res.status(400).json({ error: "Variant B URL must be a valid public URL." });
+        return;
+      }
+      nextAbOriginal = String(abUrl).trim();
+      nextAbDest = buildDestinationUrl(nextAbOriginal, {
+        utmSource: nextUtm.utmSource ?? undefined,
+        utmMedium: nextUtm.utmMedium ?? undefined,
+        utmCampaign: nextUtm.utmCampaign ?? undefined,
+        utmTerm: nextUtm.utmTerm ?? undefined,
+        utmContent: nextUtm.utmContent ?? undefined,
+      });
+    }
+
+    const nextSplit =
+      abSplitPercent !== undefined && Number(abSplitPercent) >= 1 && Number(abSplitPercent) <= 99
+        ? Math.round(Number(abSplitPercent))
+        : existing.ab_split_percent;
+
     const nextIsActive = typeof isActive === "boolean" ? isActive : existing.is_active;
 
     const [updated] = await db("short_urls")
@@ -397,6 +498,10 @@ app.patch("/api/urls/:slug", async (req, res) => {
         is_active: nextIsActive,
         original_url: nextOriginalUrl,
         destination_url: nextDestinationUrl,
+        ab_original_url: nextAbOriginal,
+        ab_destination_url: nextAbDest,
+        ab_split_percent: nextSplit,
+        max_clicks: nextMaxClicks,
         utm_source: nextUtm.utmSource,
         utm_medium: nextUtm.utmMedium,
         utm_campaign: nextUtm.utmCampaign,
@@ -406,14 +511,9 @@ app.patch("/api/urls/:slug", async (req, res) => {
       })
       .returning("*");
 
-    // Keep LRU cache strictly consistent
     urlCache.delete(updated.slug);
     if (updated.is_active) {
-      urlCache.set(updated.slug, {
-        slug: updated.slug,
-        destinationUrl: updated.destination_url,
-        expiresAt: updated.expires_at,
-      });
+      cacheRecord(updated);
     }
 
     res.json({ data: formatUrlRecord(updated) });
@@ -423,7 +523,7 @@ app.patch("/api/urls/:slug", async (req, res) => {
   }
 });
 
-// Rich Per-Link Analytics Endpoint
+// Rich Per-Link Analytics Endpoint (includes A/B Variant Split)
 app.get("/api/urls/:slug/analytics", async (req, res) => {
   try {
     const link = await db("short_urls").where({ slug: req.params.slug }).first();
@@ -432,38 +532,45 @@ app.get("/api/urls/:slug/analytics", async (req, res) => {
       return;
     }
 
-    const [uniqueRow, byDevice, byBrowser, byReferrer, dailyTimeline] = await Promise.all([
-      db("click_events")
-        .where({ short_url_id: link.id })
-        .countDistinct("ip_hash as uniqueVisitors")
-        .first(),
-      db("click_events")
-        .where({ short_url_id: link.id })
-        .select("device_type as label")
-        .count("* as count")
-        .groupBy("device_type")
-        .orderBy("count", "desc"),
-      db("click_events")
-        .where({ short_url_id: link.id })
-        .select("browser as label")
-        .count("* as count")
-        .groupBy("browser")
-        .orderBy("count", "desc"),
-      db("click_events")
-        .where({ short_url_id: link.id })
-        .select("referrer as label")
-        .count("* as count")
-        .groupBy("referrer")
-        .orderBy("count", "desc")
-        .limit(10),
-      db("click_events")
-        .where({ short_url_id: link.id })
-        .andWhere("clicked_at", ">=", db.raw("NOW() - INTERVAL '7 days'"))
-        .select(db.raw("TO_CHAR(DATE_TRUNC('day', clicked_at), 'YYYY-MM-DD') as date"))
-        .count("* as count")
-        .groupByRaw("DATE_TRUNC('day', clicked_at)")
-        .orderByRaw("DATE_TRUNC('day', clicked_at) ASC"),
-    ]);
+    const [uniqueRow, byDevice, byBrowser, byReferrer, byVariant, dailyTimeline] =
+      await Promise.all([
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .countDistinct("ip_hash as uniqueVisitors")
+          .first(),
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .select("device_type as label")
+          .count("* as count")
+          .groupBy("device_type")
+          .orderBy("count", "desc"),
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .select("browser as label")
+          .count("* as count")
+          .groupBy("browser")
+          .orderBy("count", "desc"),
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .select("referrer as label")
+          .count("* as count")
+          .groupBy("referrer")
+          .orderBy("count", "desc")
+          .limit(10),
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .select("variant as label")
+          .count("* as count")
+          .groupBy("variant")
+          .orderBy("label", "asc"),
+        db("click_events")
+          .where({ short_url_id: link.id })
+          .andWhere("clicked_at", ">=", db.raw("NOW() - INTERVAL '7 days'"))
+          .select(db.raw("TO_CHAR(DATE_TRUNC('day', clicked_at), 'YYYY-MM-DD') as date"))
+          .count("* as count")
+          .groupByRaw("DATE_TRUNC('day', clicked_at)")
+          .orderByRaw("DATE_TRUNC('day', clicked_at) ASC"),
+      ]);
 
     res.json({
       data: {
@@ -473,6 +580,7 @@ app.get("/api/urls/:slug/analytics", async (req, res) => {
         devices: byDevice.map((r: any) => ({ label: r.label, count: Number(r.count) })),
         browsers: byBrowser.map((r: any) => ({ label: r.label, count: Number(r.count) })),
         referrers: byReferrer.map((r: any) => ({ label: r.label, count: Number(r.count) })),
+        variants: byVariant.map((r: any) => ({ label: r.label, count: Number(r.count) })),
         dailyClicks: dailyTimeline.map((r: any) => ({ date: r.date, count: Number(r.count) })),
       },
     });
@@ -498,14 +606,23 @@ app.delete("/api/urls/:slug", async (req, res) => {
   }
 });
 
-// High-Performance Cached Redirect + Non-Blocking Analytics Event Logging
+// High-Performance Cached Redirect + A/B Routing + Max-Clicks Enforcement + Async Analytics
 app.get("/:slug", async (req, res) => {
   const { slug } = req.params;
   const referrer = parseReferrerHost(req.get("referer"));
   const { deviceType, browser } = parseDeviceAndBrowser(req.get("user-agent") || "");
   const ipHash = hashVisitorIp(req.ip || req.socket.remoteAddress || "unknown");
 
-  const trackClickAsync = () => {
+  const pickTarget = (destA: string, destB?: string | null, splitPct = 50) => {
+    if (!destB) return { target: destA, variant: "A" as const };
+    const isA = Math.random() * 100 < splitPct;
+    return isA
+      ? { target: destA, variant: "A" as const }
+      : { target: destB, variant: "B" as const };
+  };
+
+  const trackClickAsync = (variant: "A" | "B") => {
+    urlCache.incrementClick(slug);
     db("short_urls")
       .where({ slug })
       .increment("clicks", 1)
@@ -520,6 +637,7 @@ app.get("/:slug", async (req, res) => {
             device_type: deviceType,
             browser,
             ip_hash: ipHash,
+            variant,
           });
         }
       })
@@ -529,10 +647,16 @@ app.get("/:slug", async (req, res) => {
   try {
     const cached = urlCache.get(slug);
     if (cached) {
+      const { target, variant } = pickTarget(
+        cached.destinationUrl,
+        cached.abDestinationUrl,
+        cached.abSplitPercent
+      );
       res.setHeader("X-Cache", "HIT");
+      res.setHeader("X-AB-Variant", variant);
       res.setHeader("Cache-Control", "no-store");
-      trackClickAsync();
-      res.redirect(302, cached.destinationUrl);
+      trackClickAsync(variant);
+      res.redirect(302, target);
       return;
     }
 
@@ -553,16 +677,24 @@ app.get("/:slug", async (req, res) => {
       return;
     }
 
-    urlCache.set(row.slug, {
-      slug: row.slug,
-      destinationUrl: row.destination_url,
-      expiresAt: row.expires_at,
-    });
+    if (row.max_clicks !== null && row.clicks >= row.max_clicks) {
+      urlCache.delete(slug);
+      res.status(410).json({ error: "This short link has reached its maximum click limit." });
+      return;
+    }
+
+    cacheRecord(row);
+    const { target, variant } = pickTarget(
+      row.destination_url,
+      row.ab_destination_url,
+      row.ab_split_percent
+    );
 
     res.setHeader("X-Cache", "MISS");
+    res.setHeader("X-AB-Variant", variant);
     res.setHeader("Cache-Control", "no-store");
-    trackClickAsync();
-    res.redirect(302, row.destination_url);
+    trackClickAsync(variant);
+    res.redirect(302, target);
   } catch (err) {
     console.error("GET /:slug error:", err);
     res.status(500).json({ error: "Internal server error." });
@@ -583,6 +715,3 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
-
-
-

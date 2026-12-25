@@ -1,7 +1,11 @@
 ﻿export interface CachedUrlEntry {
   slug: string;
   destinationUrl: string;
+  abDestinationUrl?: string | null;
+  abSplitPercent?: number;
   expiresAt: string | null;
+  maxClicks?: number | null;
+  clicks?: number;
 }
 
 interface InternalEntry {
@@ -38,8 +42,12 @@ export class LruUrlCache {
     const linkExpired =
       entry.value.expiresAt !== null &&
       new Date(entry.value.expiresAt).getTime() <= now;
+    const clickLimitReached =
+      entry.value.maxClicks !== null &&
+      entry.value.maxClicks !== undefined &&
+      (entry.value.clicks ?? 0) >= entry.value.maxClicks;
 
-    if (now >= entry.cacheExpiresAtMs || linkExpired) {
+    if (now >= entry.cacheExpiresAtMs || linkExpired || clickLimitReached) {
       this.store.delete(slug);
       this.misses++;
       return null;
@@ -61,6 +69,14 @@ export class LruUrlCache {
       ttlMs = Math.min(ttlMs, remainingMs);
     }
 
+    if (
+      value.maxClicks !== null &&
+      value.maxClicks !== undefined &&
+      (value.clicks ?? 0) >= value.maxClicks
+    ) {
+      return;
+    }
+
     if (this.store.has(slug)) {
       this.store.delete(slug);
     } else if (this.store.size >= this.maxSize) {
@@ -72,6 +88,19 @@ export class LruUrlCache {
       value,
       cacheExpiresAtMs: now + ttlMs,
     });
+  }
+
+  incrementClick(slug: string): void {
+    const entry = this.store.get(slug);
+    if (!entry) return;
+    entry.value.clicks = (entry.value.clicks ?? 0) + 1;
+    if (
+      entry.value.maxClicks !== null &&
+      entry.value.maxClicks !== undefined &&
+      entry.value.clicks >= entry.value.maxClicks
+    ) {
+      this.store.delete(slug);
+    }
   }
 
   delete(slug: string): void {
