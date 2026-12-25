@@ -2168,34 +2168,117 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* Edit Link Modal */}
+            {/* Edit Link Modal */}
       {editingLink && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm">
-          <form onSubmit={handleSaveEdit} className={`w-full max-w-md space-y-4 rounded-2xl p-6 shadow-2xl ${cardBg}`}>
-            <h3 className="text-sm font-bold">Edit /{editingLink.slug}</h3>
-            <div>
-              <label className={`block text-xs font-medium ${muted}`}>Link Title</label>
-              <input type="text" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
-            </div>
-            <div>
-              <label className={`block text-xs font-medium ${muted}`}>Destination URL</label>
-              <input type="text" inputMode="url" required value={editUrl} onChange={(e) => setEditUrl(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setEditingLink(null)}
+        >
+          <form
+            onSubmit={handleSaveEdit}
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md overflow-hidden rounded-2xl shadow-2xl ${cardBg}`}
+          >
+            {/* Header */}
+            <div
+              className={`flex items-center justify-between border-b px-6 py-4 ${
+                dark ? "border-slate-800 bg-slate-900/50" : "border-slate-100 bg-slate-50/70"
+              }`}
+            >
               <div>
-                <label className={`block text-xs font-medium ${muted}`}>Expiration Date</label>
-                <input type="datetime-local" value={editExpiresAt} onChange={(e) => setEditExpiresAt(e.target.value)} className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+                <h3 className="text-base font-bold tracking-tight">Edit Short Link</h3>
+                <span
+                  className={`mt-1 inline-flex items-center rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
+                    dark
+                      ? "bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/25"
+                      : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
+                  }`}
+                >
+                  {`${import.meta.env.VITE_DISPLAY_DOMAIN || "velo.sh"}/${editingLink.slug}`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingLink(null)}
+                aria-label="Close edit modal"
+                className={`rounded-lg p-1.5 transition ${
+                  dark
+                    ? "text-slate-400 hover:bg-slate-800 hover:text-white"
+                    : "text-slate-400 hover:bg-slate-200/60 hover:text-slate-700"
+                }`}
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="space-y-4 p-6">
+              <div>
+                <label className={`block text-xs font-semibold ${muted}`}>Link Title</label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  placeholder="e.g. Summer Campaign Landing Page"
+                  className={`mt-1.5 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
+                />
               </div>
               <div>
-                <label className={`block text-xs font-medium ${muted}`}>Click Limit</label>
-                <input type="number" min={1} value={editMaxClicks} onChange={(e) => setEditMaxClicks(e.target.value)} placeholder="Unlimited" className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`} />
+                <label className={`block text-xs font-semibold ${muted}`}>Destination URL</label>
+                <input
+                  type="text"
+                  inputMode="url"
+                  required
+                  value={editUrl}
+                  onChange={(e) => setEditUrl(e.target.value)}
+                  placeholder="https://example.com/landing-page"
+                  className={`mt-1.5 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={`block text-xs font-semibold ${muted}`}>Expiration Date</label>
+                  <input
+                    type="datetime-local"
+                    value={editExpiresAt}
+                    onChange={(e) => setEditExpiresAt(e.target.value)}
+                    className={`mt-1.5 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
+                  />
+                </div>
+                <div>
+                  <label className={`block text-xs font-semibold ${muted}`}>Click Limit</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={editMaxClicks}
+                    onChange={(e) => setEditMaxClicks(e.target.value)}
+                    placeholder="Unlimited"
+                    className={`mt-1.5 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
+                  />
+                </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setEditingLink(null)} className={`rounded-lg border px-4 py-2 text-xs font-medium ${btnGhost}`}>
+
+            {/* Footer */}
+            <div
+              className={`flex items-center justify-end gap-2.5 border-t px-6 py-4 ${
+                dark ? "border-slate-800 bg-slate-900/30" : "border-slate-100 bg-slate-50/50"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setEditingLink(null)}
+                className={`rounded-lg border px-4 py-2 text-xs font-semibold ${btnGhost}`}
+              >
                 Cancel
               </button>
-              <button type="submit" disabled={savingEdit} className={`rounded-lg px-4 py-2 text-xs ${primaryBtn}`}>
+              <button
+                type="submit"
+                disabled={savingEdit}
+                className={`rounded-lg px-4 py-2 text-xs font-semibold ${primaryBtn}`}
+              >
                 {savingEdit ? "Saving..." : "Save Changes"}
               </button>
             </div>
@@ -2212,6 +2295,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
