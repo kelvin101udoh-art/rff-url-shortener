@@ -1305,7 +1305,7 @@ export default function HomePage() {
                       onClick={() => handleCopy(latestLink?.shortUrl ?? "", latestLink?.slug ?? "")}
                       className={`rounded-lg px-3 py-1.5 text-xs ${primaryBtn}`}
                     >
-                      {copiedSlug === latestLink?.slug ?? "" ? "Copied!" : "Copy Short Link"}
+                      {copiedSlug === latestLink?.slug ? "Copied!" : "Copy Short Link"}
                     </button>
                     <button
                       type="button"
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
