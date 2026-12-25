@@ -51,6 +51,22 @@ export interface LinkAnalytics {
   dailyClicks: Array<{ date: string; count: number }>;
 }
 
+export interface TraceResult {
+  slug: string;
+  status: "active" | "paused" | "expired" | "cap_reached";
+  cacheStatus: "HIT" | "MISS";
+  lookupMs: number;
+  abEnabled: boolean;
+  selectedVariant: "A" | "B";
+  resolvedDestination: string;
+  destinationHealth: {
+    reachable: boolean;
+    httpStatus: number | null;
+    latencyMs: number;
+  };
+  requestId: string | null;
+}
+
 export interface CreateUrlPayload {
   url: string;
   abUrl?: string;
@@ -146,6 +162,15 @@ export async function fetchLinkAnalytics(
 ): Promise<{ data: LinkAnalytics }> {
   const res = await fetch(
     `${API_BASE}/api/urls/${encodeURIComponent(slug)}/analytics`
+  );
+  return handleResponse(res);
+}
+
+export async function traceShortUrl(
+  slug: string
+): Promise<{ data: TraceResult }> {
+  const res = await fetch(
+    `${API_BASE}/api/urls/${encodeURIComponent(slug)}/trace`
   );
   return handleResponse(res);
 }
