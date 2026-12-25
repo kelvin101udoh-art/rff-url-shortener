@@ -334,7 +334,7 @@ export default function HomePage() {
     const urls = bulkInput
       .split(/\r?\n/)
       .map((line) => line.trim())
-      .filter(Boolean);
+      .filter(Boolean).map((u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`));
     if (urls.length === 0) {
       setFormError("Paste at least one destination URL (one per line).");
       return;
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
