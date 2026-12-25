@@ -594,10 +594,32 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => {
+                setMobileMenuOpen(false);
+                setActiveView("analytics");
+                loadWorkspaceAnalytics();
+              }}
+              className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] transition-all ${
+                activeView === "analytics"
+                  ? dark
+                    ? "bg-emerald-500/15 text-emerald-300 font-bold ring-1 ring-emerald-500/30"
+                    : "bg-white text-zinc-950 font-bold shadow-sm ring-1 ring-zinc-200/90"
+                  : dark
+                  ? "text-zinc-400 font-medium hover:bg-zinc-800/60 hover:text-zinc-100"
+                  : "text-zinc-600 font-medium hover:bg-white/75 hover:text-zinc-950"
+              }`}
+            >
+              <span>Click Analytics</span>
+              <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${dark ? "bg-zinc-900 text-zinc-400" : "bg-zinc-200/60 text-zinc-600"}`}>
+                {totalClicks}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 setMode("single");
                 setShowAdvanced(true);
                 setMobileMenuOpen(false);
-                showToast("Webhook URL field opened in Link Settings");
+                setShowWebhooksModal(true);
               }}
               className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-[13px] font-medium transition-all ${dark ? "text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100" : "text-zinc-600 hover:bg-white/75 hover:text-zinc-950"}`}
             >
@@ -1777,6 +1799,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
