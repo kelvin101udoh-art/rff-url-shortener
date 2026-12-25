@@ -440,7 +440,7 @@ export default function HomePage() {
     <div className={`min-h-screen flex ${shellBg}`}>
       {/* Enterprise Left Sidebar */}
       <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
-        <div className="flex h-16 items-center justify-between px-5 border-b border-inherit">
+        <div className="flex h-20 items-center justify-between px-5 border-b border-inherit">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.4)] transition-all duration-200 hover:scale-[1.03] hover:ring-emerald-400/50">
               <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -542,55 +542,89 @@ export default function HomePage() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-slate-800/80 bg-[#090D14]/80 supports-[backdrop-filter]:bg-[#090D14]/70" : "border-slate-200/80 bg-white/85 supports-[backdrop-filter]:bg-white/75"}`}>
-          <div className="flex items-center gap-3 min-w-0">
+        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b border-t-2 border-t-emerald-500 px-6 backdrop-blur-xl transition-colors ${dark ? "border-b-slate-800/90 bg-[#0B1018]/90" : "border-b-slate-200/90 bg-white/95 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"}`}>
+          {/* Left: Page Identity */}
+          <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-2 lg:hidden">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950 ring-1 ring-emerald-500/30">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-950 ring-1 ring-emerald-500/30">
                 <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
                   <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="#34D399" />
                 </svg>
               </div>
               <span className="font-bold text-sm tracking-tight">Velo</span>
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <h1 className="truncate text-[15px] font-bold tracking-tight">Branded Links</h1>
-                <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold tracking-tight">Branded Links</h1>
+                <span className={`hidden xl:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  LRU Active
+                  {cacheStats ? `${cacheStats.hitRate}% Cache Hit` : "LRU Active"}
                 </span>
               </div>
-              <p className={`hidden sm:block truncate text-[11px] ${muted}`}>
-                Create, split-test, and monitor high-velocity short links.
+              <p className={`hidden sm:block text-xs ${muted}`}>
+                Manage short links, A/B splits, and real-time click analytics.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="relative hidden md:flex items-center">
-              <svg className={`pointer-events-none absolute left-3 h-3.5 w-3.5 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          {/* Center: Wide Command Search Bar (eliminates dead space) */}
+          <div className="hidden md:flex flex-1 justify-center max-w-xl">
+            <div className="relative w-full flex items-center">
+              <svg className={`pointer-events-none absolute left-3.5 h-4 w-4 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search links, aliases, campaigns..."
-                className={`w-72 rounded-xl border pl-9 pr-14 py-1.5 text-xs outline-none transition-all focus:ring-2 ${inputCls}`}
+                placeholder="Search by alias, title, destination URL, or UTM campaign..."
+                className={`w-full rounded-xl border pl-10 pr-16 py-2.5 text-sm outline-none transition-all focus:ring-2 ${inputCls}`}
               />
-              <kbd className={`pointer-events-none absolute right-2.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${dark ? "border-slate-700 bg-slate-800/80 text-slate-400" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
+              <kbd className={`pointer-events-none absolute right-3 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium ${dark ? "border-slate-700 bg-slate-800 text-slate-400" : "border-slate-200 bg-slate-100 text-slate-500"}`}>
                 Ctrl K
               </kbd>
             </div>
+          </div>
+
+          {/* Right: Enterprise Action Cluster */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDark((d) => !d)}
+              title={dark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all active:scale-95 ${btnGhost}`}
+            >
+              {dark ? (
+                <svg className="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={loadLinks}
-              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${btnGhost}`}
+              className={`shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-all active:scale-95 ${btnGhost}`}
             >
               <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
               </svg>
               Refresh
+            </button>
+
+            <button
+              type="button"
+              onClick={() => urlInputRef.current?.focus()}
+              className="shrink-0 whitespace-nowrap inline-flex h-9 items-center gap-1.5 rounded-xl velo-btn-primary px-4 text-xs"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              New Link
             </button>
           </div>
         </header>
@@ -1366,6 +1400,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
