@@ -446,13 +446,6 @@ export default function HomePage() {
     ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 active:scale-[0.98]"
     : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]";
 
-  const navItems: Array<{ id: "all" | "active" | "paused" | "expired"; label: string }> = [
-    { id: "all", label: "All Links" },
-    { id: "active", label: "Active" },
-    { id: "paused", label: "Paused" },
-    { id: "expired", label: "Expired" },
-  ];
-
   const sidebarContent = (
     <>
       {/* Brand Header */}
@@ -992,6 +985,16 @@ export default function HomePage() {
                         className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
                       />
                     </div>
+                    <div className="sm:col-span-3">
+                      <label className={`block text-xs font-medium ${muted}`}>Webhook URL (HMAC-SHA256 Signed Events, Optional)</label>
+                      <input
+                        type="url"
+                        value={webhookUrl}
+                        onChange={(e) => setWebhookUrl(e.target.value)}
+                        placeholder="https://webhook.site/your-endpoint"
+                        className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm outline-none ${inputCls}`}
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -1264,6 +1267,26 @@ export default function HomePage() {
                         >
                           {tracingSlug === item.slug ? "..." : "Health"}
                         </button>
+                        {item.webhookUrl && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await testLinkWebhook(item.slug);
+                                showToast(
+                                  res.data.ok
+                                    ? `Webhook delivered (HTTP ${res.data.status}) · HMAC signed`
+                                    : `Webhook failed (${res.data.status ?? "Timeout"})`
+                                );
+                              } catch (err) {
+                                setLoadError(err instanceof Error ? err.message : "Webhook test failed.");
+                              }
+                            }}
+                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost} hover:border-emerald-400 hover:text-emerald-600`}
+                          >
+                            Webhook
+                          </button>
+                        )}
 
                         <button
                           type="button"
@@ -1564,6 +1587,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
