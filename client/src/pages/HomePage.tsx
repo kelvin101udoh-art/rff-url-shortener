@@ -429,7 +429,7 @@ export default function HomePage() {
 
   // Disciplined 90/8/2 Enterprise Color System (Neutral Zinc + Deep Ink + Emerald Accent)
   const shellBg = dark ? "bg-[#09090B] text-zinc-100" : "bg-[#FAFAFA] text-zinc-950";
-  const sidebarBg = dark ? "bg-[#0C0C0E] border-zinc-800/90" : "bg-white border-zinc-200/90";
+  const sidebarBg = dark ? "bg-[#0B0F17] border-zinc-800/90" : "bg-[#F4F6F9] border-zinc-200/90";
   const headerBg = dark ? "bg-[#09090B]/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
   const cardBg = dark ? "velo-card-dark" : "velo-card-light";
   const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "bg-zinc-50 border-zinc-200/80";
@@ -451,10 +451,11 @@ export default function HomePage() {
 
   const sidebarContent = (
     <>
-      <div className="flex h-20 items-center justify-between px-5 border-b border-inherit">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-950 ring-1 ring-inset ring-white/10">
-            <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      {/* Brand Header */}
+      <div className={`flex h-20 items-center justify-between px-5 border-b ${dark ? "border-zinc-800/90" : "border-zinc-200/80"}`}>
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-sm">
+            <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stopColor="#34D399" />
@@ -465,14 +466,19 @@ export default function HomePage() {
             </svg>
           </div>
           <div className="min-w-0 leading-tight">
-            <span className="block text-sm font-bold tracking-tight">Velo</span>
-            <span className={`block truncate text-[11px] ${muted}`}>Link Infrastructure</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-extrabold tracking-tight">Velo</span>
+              <span className={`rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider ${dark ? "bg-emerald-500/15 text-emerald-400" : "bg-emerald-100 text-emerald-800"}`}>
+                Cloud
+              </span>
+            </div>
+            <span className={`block truncate text-[11px] font-medium ${muted}`}>Link Infrastructure</span>
           </div>
         </div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(false)}
-          className={`lg:hidden rounded-lg p-1.5 ${muted} hover:bg-zinc-100 dark:hover:bg-zinc-800`}
+          className={`lg:hidden rounded-lg p-1.5 ${muted} hover:bg-zinc-200/70 dark:hover:bg-zinc-800`}
           aria-label="Close sidebar"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -481,67 +487,186 @@ export default function HomePage() {
         </button>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 pt-5">
-        <p className={`px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
-          Workspace
-        </p>
-        {navItems.map((item) => {
-          const active = statusFilter === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setStatusFilter(item.id);
-                setMobileMenuOpen(false);
-              }}
-              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition ${
-                active
-                  ? dark
-                    ? "bg-zinc-800/80 text-white font-semibold"
-                    : "bg-zinc-100 text-zinc-950 font-semibold"
-                  : `${muted} hover:bg-zinc-100/70 dark:hover:bg-zinc-900`
-              }`}
-            >
-              <span className="flex items-center gap-2.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    active ? "bg-emerald-500" : "bg-transparent"
+      {/* Navigation Sections */}
+      <nav className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+        {/* Section 1: Link Status Views */}
+        <div>
+          <p className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-widest ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
+            Workspace
+          </p>
+          <div className="space-y-1">
+            {[
+              {
+                id: "all" as const,
+                label: "All Links",
+                count: links.length,
+                dot: "bg-emerald-500",
+                icon: "M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1",
+              },
+              {
+                id: "active" as const,
+                label: "Active",
+                count: activeCount,
+                dot: "bg-emerald-500",
+                icon: "M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z",
+              },
+              {
+                id: "paused" as const,
+                label: "Paused",
+                count: links.filter((l) => !l.isActive && !l.isExpired).length,
+                dot: "bg-amber-500",
+                icon: "M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z",
+              },
+              {
+                id: "expired" as const,
+                label: "Expired",
+                count: links.filter((l) => l.isExpired).length,
+                dot: "bg-red-500",
+                icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+              },
+            ].map((item) => {
+              const active = statusFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-[13px] transition-all duration-150 ${
+                    active
+                      ? dark
+                        ? "bg-zinc-800/90 text-white font-bold shadow-sm ring-1 ring-zinc-700/80"
+                        : "bg-white text-zinc-950 font-bold shadow-sm ring-1 ring-zinc-200/90"
+                      : dark
+                      ? "text-zinc-300 font-medium hover:bg-zinc-800/50 hover:text-white"
+                      : "text-zinc-600 font-medium hover:bg-white/70 hover:text-zinc-950"
                   }`}
-                />
-                {item.label}
-              </span>
-              {item.id === "all" && (
-                <span className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] ${dark ? "bg-zinc-900 text-zinc-400" : "bg-white text-zinc-600 border border-zinc-200"}`}>
-                  {links.length}
-                </span>
-              )}
-            </button>
-          );
-        })}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <svg
+                      className={`h-4 w-4 transition-colors ${
+                        active
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : dark
+                          ? "text-zinc-500 group-hover:text-zinc-300"
+                          : "text-zinc-400 group-hover:text-zinc-700"
+                      }`}
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      strokeWidth={active ? 2.2 : 1.8}
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                    </svg>
+                    <span>{item.label}</span>
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                      active
+                        ? dark
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/15"
+                        : dark
+                        ? "bg-zinc-900 text-zinc-400"
+                        : "bg-zinc-200/60 text-zinc-600"
+                    }`}
+                  >
+                    {item.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Section 2: Quick Routing Modes */}
+        <div>
+          <p className={`px-3 pb-2 text-[10px] font-bold uppercase tracking-widest ${dark ? "text-zinc-500" : "text-zinc-400"}`}>
+            Routing Tools
+          </p>
+          <div className="space-y-1">
+            {[
+              {
+                id: "single" as const,
+                label: "Standard Short Link",
+                icon: "M13 10V3L4 14h7v7l9-11h-7z",
+              },
+              {
+                id: "ab" as const,
+                label: "A/B Traffic Split",
+                icon: "M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4",
+              },
+              {
+                id: "bulk" as const,
+                label: "Bulk Import (50)",
+                icon: "M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12",
+              },
+            ].map((tool) => {
+              const selected = mode === tool.id;
+              return (
+                <button
+                  key={tool.id}
+                  type="button"
+                  onClick={() => {
+                    setMode(tool.id);
+                    setFormError(null);
+                    setMobileMenuOpen(false);
+                    setTimeout(() => urlInputRef.current?.focus(), 50);
+                  }}
+                  className={`group flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] transition-all duration-150 ${
+                    selected
+                      ? dark
+                        ? "bg-emerald-500/10 text-emerald-300 font-semibold"
+                        : "bg-emerald-50 text-emerald-800 font-semibold"
+                      : dark
+                      ? "text-zinc-400 font-medium hover:bg-zinc-800/50 hover:text-zinc-200"
+                      : "text-zinc-600 font-medium hover:bg-white/70 hover:text-zinc-950"
+                  }`}
+                >
+                  <svg
+                    className={`h-4 w-4 ${selected ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-400 group-hover:text-zinc-600"}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.9}
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" d={tool.icon} />
+                  </svg>
+                  <span>{tool.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </nav>
 
-      {/* Single Edge Cache Telemetry Card */}
-      <div className="p-4 border-t border-inherit">
-        <div className={`rounded-xl border p-3.5 ${subCardBg}`}>
+      {/* Edge Cache Telemetry Footer Card */}
+      <div className={`p-4 border-t ${dark ? "border-zinc-800/90" : "border-zinc-200/80"}`}>
+        <div className={`rounded-xl border p-3.5 shadow-sm ${dark ? "bg-zinc-900/90 border-zinc-800" : "bg-white border-zinc-200/90"}`}>
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-semibold">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="flex items-center gap-2 text-xs font-bold tracking-tight">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
               Edge LRU Cache
             </span>
-            <span className="font-mono text-xs font-semibold text-emerald-600">
+            <span className="font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
               {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
             </span>
           </div>
-          <div className={`mt-2 h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-200"}`}>
+          <div className={`mt-2.5 h-1.5 w-full overflow-hidden rounded-full ${dark ? "bg-zinc-800" : "bg-zinc-100"}`}>
             <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${cacheStats?.hitRate ?? 0}%` }}
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 transition-all duration-500"
+              style={{ width: `${Math.max(4, cacheStats?.hitRate ?? 0)}%` }}
             />
           </div>
-          <p className={`mt-1.5 font-mono text-[11px] ${muted}`}>
-            {cacheStats ? `${cacheStats.size} / ${cacheStats.maxSize} cached` : "0 / 1000 cached"}
-          </p>
+          <div className={`mt-2 flex items-center justify-between font-mono text-[11px] ${muted}`}>
+            <span>{cacheStats ? `${cacheStats.size} / ${cacheStats.maxSize} keys` : "0 / 1000 keys"}</span>
+            <span>O(1)</span>
+          </div>
         </div>
       </div>
     </>
@@ -551,7 +676,7 @@ export default function HomePage() {
     <div className={`min-h-screen flex ${shellBg}`}>
       {/* Desktop Collapsible Sidebar */}
       {sidebarOpen && (
-        <aside className={`hidden lg:flex w-60 shrink-0 flex-col border-r ${sidebarBg}`}>
+        <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
           {sidebarContent}
         </aside>
       )}
@@ -1435,4 +1560,5 @@ export default function HomePage() {
     </div>
   );
 }
+
 
