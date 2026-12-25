@@ -6,6 +6,8 @@
   body {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    color: #0f172a;
+    background-color: #eef2f6;
   }
   code, pre, .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -13,22 +15,27 @@
   button, a, select {
     cursor: pointer;
   }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #10b981 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+  }
 }
 
 @layer components {
   .velo-card-light {
-    @apply bg-white border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200;
+    @apply bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_12px_rgba(15,23,42,0.03)] transition-all duration-200;
   }
   .velo-card-light:hover {
-    @apply border-emerald-500/40 shadow-[0_6px_18px_rgba(15,23,42,0.08)];
+    @apply border-slate-300 shadow-[0_4px_16px_rgba(15,23,42,0.07)];
   }
   .velo-card-dark {
     @apply bg-[#111318] border border-zinc-800/90 shadow-sm transition-all duration-200;
   }
   .velo-card-dark:hover {
-    @apply border-emerald-500/40;
+    @apply border-zinc-700;
   }
   .velo-btn-primary {
-    @apply cursor-pointer bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-semibold shadow-sm transition-all duration-150 hover:from-emerald-400 hover:to-emerald-600 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+    @apply cursor-pointer bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_1px_2px_rgba(5,150,105,0.3)] transition-all duration-150 hover:from-emerald-400 hover:to-emerald-600 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(5,150,105,0.28)] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
   }
 }
