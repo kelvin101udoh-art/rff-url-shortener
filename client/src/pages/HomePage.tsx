@@ -305,6 +305,7 @@ export default function HomePage() {
       });
 
       setLatestLink(data);
+      setCreatedLinkModal(data);
       setUrl("");
       setAbUrl("");
       setAbSplitPercent(50);
@@ -1283,7 +1284,7 @@ export default function HomePage() {
               </div>
             )}
 
-            {latestLink && (
+            {false && latestLink && (
               <div className={`mt-5 flex flex-col items-start justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${subCardBg}`}>
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-600">
@@ -1995,6 +1996,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
