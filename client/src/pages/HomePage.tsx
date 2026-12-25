@@ -128,6 +128,7 @@ export default function HomePage() {
 
   // Directory state
   const [latestLink, setLatestLink] = useState<ShortUrlRecord | null>(null);
+  const [bulkCreatedModal, setBulkCreatedModal] = useState<ShortUrlRecord[] | null>(null);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
   const [links, setLinks] = useState<ShortUrlRecord[]>([]);
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null);
@@ -343,6 +344,26 @@ export default function HomePage() {
     try {
       const res = await bulkCreateShortUrls(urls);
       setBulkInput("");
+      const rawRes = res as unknown as {
+        created?: ShortUrlRecord[];
+        data?: ShortUrlRecord[];
+        links?: ShortUrlRecord[];
+        results?: Array<ShortUrlRecord | { data?: ShortUrlRecord; link?: ShortUrlRecord; success?: boolean }>;
+      };
+      const extracted: ShortUrlRecord[] = Array.isArray(rawRes.created)
+        ? rawRes.created
+        : Array.isArray(rawRes.data)
+          ? rawRes.data
+          : Array.isArray(rawRes.links)
+            ? rawRes.links
+            : Array.isArray(rawRes.results)
+              ? rawRes.results
+                  .map((r) => ("slug" in r ? r : r.data ?? r.link))
+                  .filter((item): item is ShortUrlRecord => Boolean(item && item.slug))
+              : [];
+      if (extracted.length > 0) {
+        setBulkCreatedModal(extracted);
+      }
       showToast(
         `Created ${res.summary.created} of ${res.summary.requested} links` +
           (res.summary.failed > 0 ? ` (${res.summary.failed} failed)` : "")
@@ -1641,6 +1662,117 @@ export default function HomePage() {
       )}
 
       {/* Bitly-Style "Your link is ready!" Modal */}
+      {bulkCreatedModal && bulkCreatedModal.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+          onClick={() => setBulkCreatedModal(null)}
+        >
+          <div
+            className={`w-full max-w-[540px] rounded-2xl p-6 shadow-2xl ${
+              dark ? "bg-[#111622] border border-slate-800 text-white" : "bg-white text-slate-900"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold tracking-tight">
+                  Your {bulkCreatedModal.length} {bulkCreatedModal.length === 1 ? "link is" : "links are"} ready! 🎉
+                </h2>
+                <p className={`mt-0.5 text-xs ${muted}`}>
+                  Copy individual short links below or copy the entire batch at once.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBulkCreatedModal(null)}
+                aria-label="Close modal"
+                className={`rounded-lg p-1.5 transition ${
+                  dark ? "text-slate-400 hover:bg-slate-800 hover:text-white" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                }`}
+              >
+                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Scrollable Created Links List */}
+            <div
+              className={`max-h-72 space-y-2 overflow-y-auto rounded-xl p-3 ${
+                dark ? "bg-emerald-950/20 border border-slate-800" : "bg-[#F3F8F6] border border-emerald-100"
+              }`}
+            >
+              {bulkCreatedModal.map((item) => (
+                <div
+                  key={item.slug}
+                  className={`flex items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 ${
+                    dark ? "border-slate-800 bg-[#111622]" : "border-slate-200/80 bg-white"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <a
+                      href={item.shortUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`block truncate text-sm font-bold hover:underline ${
+                        dark ? "text-emerald-400" : "text-emerald-600"
+                      }`}
+                    >
+                      {`${import.meta.env.VITE_DISPLAY_DOMAIN || "velo.sh"}/${item.slug}`}
+                    </a>
+                    <p className={`truncate text-xs ${muted}`}>{item.destinationUrl}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(item.shortUrl);
+                      showToast(`Copied /${item.slug}`);
+                    }}
+                    className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                      dark
+                        ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                        : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                    }`}
+                  >
+                    Copy
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Footer Actions */}
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const allUrls = bulkCreatedModal.map((item) => item.shortUrl).join("\n");
+                  navigator.clipboard.writeText(allUrls);
+                  showToast(`Copied all ${bulkCreatedModal.length} links!`);
+                }}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+              >
+                Copy all links
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkCreatedModal(null);
+                  setActiveView("links");
+                }}
+                className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
+                  dark
+                    ? "border-slate-700 text-slate-200 hover:bg-slate-800"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                Your Links →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {createdLinkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
           <div className={`w-full max-w-md rounded-2xl p-6 shadow-2xl ${cardBg}`}>
@@ -1994,6 +2126,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
