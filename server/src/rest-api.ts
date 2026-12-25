@@ -851,7 +851,7 @@ app.get("/:slug", async (req, res) => {
     }
 
     if (!row.is_active) {
-      res.status(410).json({ error: "This short link has been paused." });
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate"); res.status(410).json({ error: "This short link has been paused." });
       return;
     }
 
@@ -899,6 +899,7 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
 
 
