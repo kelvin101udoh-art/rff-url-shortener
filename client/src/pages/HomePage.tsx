@@ -1695,7 +1695,7 @@ export default function HomePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => copyText(createdLinkModal.shortUrl, "Short link copied!")}
+                  onClick={() => { navigator.clipboard.writeText(createdLinkModal.shortUrl); showToast("Short link copied!"); }}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs ${primaryBtn}`}
                 >
                   Copy link
@@ -2006,6 +2006,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
