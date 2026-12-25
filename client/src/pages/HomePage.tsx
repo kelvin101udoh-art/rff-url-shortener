@@ -440,21 +440,29 @@ export default function HomePage() {
     <div className={`min-h-screen flex ${shellBg}`}>
       {/* Enterprise Left Sidebar */}
       <aside className={`hidden lg:flex w-64 shrink-0 flex-col border-r ${sidebarBg}`}>
-        <div className="flex h-16 items-center gap-3 px-5 border-b border-inherit">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 ring-1 ring-slate-800 transition-colors duration-150 hover:ring-emerald-500/50">
-            <svg className="h-5 w-5" viewBox="0 0 64 64" fill="none">
-              <defs>
-                <linearGradient id="veloSideGrad" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#10B981" />
-                  <stop offset="100%" stop-color="#06B6D4" />
-                </linearGradient>
-              </defs>
-              <path d="M15 17H23.2L32 39.2L40.8 17H49L35.6 49H28.4L15 17Z" fill="url(#veloSideGrad)" />
-            </svg>
-          </div>
-          <div className="min-w-0 leading-tight">
-            <span className="block text-[15px] font-bold tracking-tight">Velo</span>
-            <span className={`block text-[11px] ${muted}`}>Link Management</span>
+        <div className="flex h-16 items-center justify-between px-5 border-b border-inherit">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 ring-1 ring-inset ring-white/15 shadow-[0_4px_14px_-3px_rgba(16,185,129,0.4)] transition-all duration-200 hover:scale-[1.03] hover:ring-emerald-400/50">
+              <svg className="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="veloMark" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#34D399" />
+                    <stop offset="100%" stopColor="#22D3EE" />
+                  </linearGradient>
+                </defs>
+                <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloMark)" />
+                <path d="M12.2 7.5H15.2L16 9.6L16.8 7.5H19.8L16 16.2L12.2 7.5Z" fill="#090D14" fillOpacity="0.32" />
+              </svg>
+            </div>
+            <div className="min-w-0 leading-tight">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[15px] font-bold tracking-tight">Velo</span>
+                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/30" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
+                  Cloud
+                </span>
+              </div>
+              <span className={`block truncate text-[11px] ${muted}`}>Link Infrastructure</span>
+            </div>
           </div>
         </div>
 
@@ -534,30 +542,54 @@ export default function HomePage() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-6 backdrop-blur-md ${dark ? "border-slate-800 bg-[#090D14]/90" : "border-slate-200 bg-white/90"}`}>
-          <div className="flex items-center gap-3">
-            <span className="lg:hidden font-extrabold text-base tracking-tight text-emerald-600">Velo</span>
-            <div>
-              <h1 className="text-base font-bold tracking-tight">Branded Links</h1>
-              <p className={`text-xs ${muted}`}>
-                Create, split-test, and monitor your short links in real time.
+        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-slate-800/80 bg-[#090D14]/80 supports-[backdrop-filter]:bg-[#090D14]/70" : "border-slate-200/80 bg-white/85 supports-[backdrop-filter]:bg-white/75"}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 lg:hidden">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950 ring-1 ring-emerald-500/30">
+                <svg className="h-4 w-4" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="#34D399" />
+                </svg>
+              </div>
+              <span className="font-bold text-sm tracking-tight">Velo</span>
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2.5">
+                <h1 className="truncate text-[15px] font-bold tracking-tight">Branded Links</h1>
+                <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  LRU Active
+                </span>
+              </div>
+              <p className={`hidden sm:block truncate text-[11px] ${muted}`}>
+                Create, split-test, and monitor high-velocity short links.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search links, aliases, campaigns..."
-              className={`hidden sm:block w-64 rounded-lg border px-3 py-1.5 text-xs outline-none focus:ring-2 ${inputCls}`}
-            />
+          <div className="flex items-center gap-2.5 shrink-0">
+            <div className="relative hidden md:flex items-center">
+              <svg className={`pointer-events-none absolute left-3 h-3.5 w-3.5 ${muted}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search links, aliases, campaigns..."
+                className={`w-72 rounded-xl border pl-9 pr-14 py-1.5 text-xs outline-none transition-all focus:ring-2 ${inputCls}`}
+              />
+              <kbd className={`pointer-events-none absolute right-2.5 rounded border px-1.5 py-0.5 font-mono text-[10px] ${dark ? "border-slate-700 bg-slate-800/80 text-slate-400" : "border-slate-200 bg-slate-50 text-slate-400"}`}>
+                Ctrl K
+              </kbd>
+            </div>
             <button
               type="button"
               onClick={loadLinks}
-              className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
+              className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-[0.98] ${btnGhost}`}
             >
+              <svg className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
               Refresh
             </button>
           </div>
@@ -1334,6 +1366,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 

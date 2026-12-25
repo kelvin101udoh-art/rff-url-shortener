@@ -1,10 +1,11 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <defs>
-    <linearGradient id="veloGrad" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#06B6D4"/>
+    <linearGradient id="veloFav" x1="4" y1="5" x2="28" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="#0F172A"/>
-  <path d="M15 17H23.2L32 39.2L40.8 17H49L35.6 49H28.4L15 17Z" fill="url(#veloGrad)"/>
+  <rect width="32" height="32" rx="8" fill="#090D14"/>
+  <path d="M5.5 7.5H10.6L16 20.6L21.4 7.5H26.5L18.4 25.5H13.6L5.5 7.5Z" fill="url(#veloFav)"/>
+  <path d="M12.2 7.5H15.2L16 9.6L16.8 7.5H19.8L16 16.2L12.2 7.5Z" fill="#090D14" fill-opacity="0.32"/>
 </svg>
