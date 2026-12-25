@@ -415,8 +415,8 @@ export default function HomePage() {
   }
 
   // Enterprise Light-First Tokens
-  const shellBg = dark ? "bg-[#090D14] text-slate-100" : "bg-[#F8FAFC] text-slate-900";
-  const sidebarBg = dark ? "bg-[#0D121B] border-slate-800" : "bg-white border-slate-200";
+  const shellBg = dark ? "bg-[#070A10] text-slate-100" : "bg-[#F1F5F9] text-slate-900";
+  const sidebarBg = dark ? "bg-[#0B1018] border-slate-800/90" : "bg-[#F8FAFC] border-slate-200/90";
   const cardBg = dark
     ? "bg-[#111722] border-slate-800"
     : "bg-white border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]";
@@ -476,7 +476,7 @@ export default function HomePage() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="flex-1 space-y-1 px-3 pt-4">
           <p className={`px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider ${muted}`}>
             Workspace
           </p>
@@ -542,7 +542,7 @@ export default function HomePage() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b border-t-2 border-t-emerald-500 px-6 backdrop-blur-xl transition-colors ${dark ? "border-b-slate-800/90 bg-[#0B1018]/90" : "border-b-slate-200/90 bg-white/95 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"}`}>
+        <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-6 border-b px-6 backdrop-blur-xl transition-colors ${dark ? "border-b-slate-800/90 bg-[#0B1018]/90" : "border-b-slate-200/90 bg-white/95 shadow-[0_1px_3px_rgba(15,23,42,0.04)]"}`}>
           {/* Left: Page Identity */}
           <div className="flex items-center gap-3 shrink-0">
             <div className="flex items-center gap-2 lg:hidden">
@@ -556,10 +556,6 @@ export default function HomePage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold tracking-tight">Branded Links</h1>
-                <span className={`hidden xl:inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ${dark ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25" : "bg-emerald-50 text-emerald-700 ring-emerald-600/20"}`}>
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  {cacheStats ? `${cacheStats.hitRate}% Cache Hit` : "LRU Active"}
-                </span>
               </div>
               <p className={`hidden sm:block text-xs ${muted}`}>
                 Manage short links, A/B splits, and real-time click analytics.
@@ -1400,6 +1396,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
