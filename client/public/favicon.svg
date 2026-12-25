@@ -1,12 +1,10 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="veloGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+    <linearGradient id="veloGrad" x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#10B981"/>
       <stop offset="100%" stop-color="#06B6D4"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="#0B0F17"/>
-  <rect x="2" y="2" width="60" height="60" rx="14" stroke="url(#veloGrad)" stroke-width="3"/>
-  <path d="M18 20L30 46H34L46 20H39.5L32 37.5L24.5 20H18Z" fill="url(#veloGrad)"/>
-  <circle cx="46" cy="44" r="4" fill="#10B981"/>
+  <rect width="64" height="64" rx="16" fill="#0F172A"/>
+  <path d="M15 17H23.2L32 39.2L40.8 17H49L35.6 49H28.4L15 17Z" fill="url(#veloGrad)"/>
 </svg>

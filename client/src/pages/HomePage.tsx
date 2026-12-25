@@ -540,7 +540,7 @@ export default function HomePage() {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Utility Header */}
-        <header className={`sticky top-0 z-20 flex items-center justify-between gap-4 border-b px-6 py-3.5 backdrop-blur-md ${dark ? "border-slate-800 bg-[#090D14]/90" : "border-slate-200 bg-white/90"}`}>
+        <header className={`sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b px-6 backdrop-blur-md ${dark ? "border-slate-800 bg-[#090D14]/90" : "border-slate-200 bg-white/90"}`}>
           <div className="flex items-center gap-3">
             <span className="lg:hidden font-extrabold text-base tracking-tight text-emerald-600">Velo</span>
             <div>
@@ -562,7 +562,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={loadLinks}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnGhost}`}
+              className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
             >
               Refresh
             </button>
@@ -713,14 +713,14 @@ export default function HomePage() {
                   <button
                     type="button"
                     onClick={() => setShowAdvanced((v) => !v)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                    className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
                   >
                     {showAdvanced ? "Hide Link Settings" : "+ Title, Expiration & Click Limit"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowUtm((v) => !v)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                    className={`shrink-0 whitespace-nowrap rounded-lg border px-3.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
                   >
                     {showUtm ? "Hide UTM Builder" : "+ Campaign Parameters (UTM)"}
                   </button>
@@ -1340,4 +1340,5 @@ export default function HomePage() {
     </div>
   );
 }
+
 
