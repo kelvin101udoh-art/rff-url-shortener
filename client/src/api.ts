@@ -18,6 +18,7 @@ export interface ShortUrlRecord {
   abDestinationUrl: string | null;
   abSplitPercent: number;
   maxClicks: number | null;
+  webhookUrl?: string | null;
   isClickLimitReached: boolean;
   utm: UtmParams;
   expiresAt: string | null;
@@ -72,6 +73,7 @@ export interface CreateUrlPayload {
   abUrl?: string;
   abSplitPercent?: number;
   maxClicks?: number;
+  webhookUrl?: string;
   title?: string;
   customSlug?: string;
   expiresAt?: string;
@@ -87,6 +89,7 @@ export interface UpdateUrlPayload {
   abUrl?: string | null;
   abSplitPercent?: number;
   maxClicks?: number | null;
+  webhookUrl?: string | null;
   title?: string | null;
   isActive?: boolean;
   expiresAt?: string | null;
@@ -178,6 +181,15 @@ export async function traceShortUrl(
 export async function deleteShortUrl(slug: string): Promise<void> {
   const res = await fetch(`${API_BASE}/api/urls/${encodeURIComponent(slug)}`, {
     method: "DELETE",
+  });
+  return handleResponse(res);
+}
+
+export async function testLinkWebhook(slug: string): Promise<{
+  data: { ok: boolean; status: number | null; deliveryId: string; signature: string | null };
+}> {
+  const res = await fetch(`${API_BASE}/api/urls/${encodeURIComponent(slug)}/webhook-test`, {
+    method: "POST",
   });
   return handleResponse(res);
 }

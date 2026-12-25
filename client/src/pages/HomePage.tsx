@@ -9,6 +9,7 @@ import {
   LinkAnalytics,
   ShortUrlRecord,
   TraceResult,
+  testLinkWebhook,
   traceShortUrl,
   updateShortUrl,
 } from "../api";
@@ -92,6 +93,7 @@ export default function HomePage() {
   const [title, setTitle] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [maxClicks, setMaxClicks] = useState("");
+  const [webhookUrl, setWebhookUrl] = useState("");
   const [abUrl, setAbUrl] = useState("");
   const [abSplitPercent, setAbSplitPercent] = useState(50);
 
@@ -262,6 +264,7 @@ export default function HomePage() {
         abUrl: mode === "ab" && abUrl.trim() ? abUrl.trim() : undefined,
         abSplitPercent: mode === "ab" ? abSplitPercent : undefined,
         maxClicks: maxClicks.trim() ? Number(maxClicks) : undefined,
+        webhookUrl: webhookUrl.trim() || undefined,
         title: title.trim() || undefined,
         customSlug: customSlug.trim() || undefined,
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : undefined,
@@ -277,6 +280,7 @@ export default function HomePage() {
       setAbUrl("");
       setAbSplitPercent(50);
       setMaxClicks("");
+      setWebhookUrl("");
       setTitle("");
       setCustomSlug("");
       setExpiresAt("");
@@ -1560,5 +1564,6 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 

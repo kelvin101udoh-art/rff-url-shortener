@@ -1,4 +1,5 @@
-﻿import crypto from "crypto";
+﻿import { dispatchWebhook } from "./services/webhook";
+import crypto from "crypto";
 import dotenv from "dotenv";
 import express from "express";
 import cors from "cors";
@@ -51,6 +52,7 @@ function formatUrlRecord(row: any) {
     abDestinationUrl: row.ab_destination_url ?? null,
     abSplitPercent: row.ab_split_percent ?? 50,
     maxClicks: row.max_clicks ?? null,
+    webhookUrl: row.webhook_url ?? null,
     isClickLimitReached,
     utm: {
       utmSource: row.utm_source,
@@ -75,6 +77,7 @@ function cacheRecord(row: any) {
     abSplitPercent: row.ab_split_percent ?? 50,
     expiresAt: row.expires_at,
     maxClicks: row.max_clicks ?? null,
+    webhookUrl: row.webhook_url ?? null,
     clicks: row.clicks ?? 0,
   });
 }
@@ -100,6 +103,8 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
       abUrl,
       abSplitPercent,
       maxClicks,
+      webhookUrl,
+      webhookSecret,
       title,
       customSlug,
       expiresAt,
@@ -211,6 +216,8 @@ app.post("/api/urls", createUrlRateLimiter, async (req, res) => {
         ab_destination_url: parsedAbDest,
         ab_split_percent: splitPct,
         max_clicks: parsedMaxClicks,
+        webhook_url: typeof webhookUrl === 'string' && /^https?:\/\//i.test(webhookUrl.trim()) ? webhookUrl.trim() : null,
+        webhook_secret: typeof webhookSecret === 'string' && webhookSecret.trim() ? webhookSecret.trim() : null,
         utm_source: utmSource?.trim() || null,
         utm_medium: utmMedium?.trim() || null,
         utm_campaign: utmCampaign?.trim() || null,
@@ -408,6 +415,8 @@ app.patch("/api/urls/:slug", async (req, res) => {
       abUrl,
       abSplitPercent,
       maxClicks,
+      webhookUrl,
+      webhookSecret,
       title,
       isActive,
       expiresAt,
@@ -502,6 +511,8 @@ app.patch("/api/urls/:slug", async (req, res) => {
         ab_destination_url: nextAbDest,
         ab_split_percent: nextSplit,
         max_clicks: nextMaxClicks,
+        webhook_url: webhookUrl === null || webhookUrl === '' ? null : typeof webhookUrl === 'string' && /^https?:\/\//i.test(webhookUrl.trim()) ? webhookUrl.trim() : existing.webhook_url,
+        webhook_secret: webhookSecret === null || webhookSecret === '' ? null : typeof webhookSecret === 'string' && webhookSecret.trim() ? webhookSecret.trim() : existing.webhook_secret,
         utm_source: nextUtm.utmSource,
         utm_medium: nextUtm.utmMedium,
         utm_campaign: nextUtm.utmCampaign,
@@ -681,6 +692,31 @@ app.get("/api/urls/:slug/trace", async (req, res) => {
 });
 
 // Delete Short URL
+// Fire a signed HMAC-SHA256 test webhook on demand
+app.post("/api/urls/:slug/webhook-test", async (req, res) => {
+  const { slug } = req.params;
+  try {
+    const row = await db("short_urls").where({ slug }).first();
+    if (!row) {
+      res.status(404).json({ error: "Short URL not found." });
+      return;
+    }
+    if (!row.webhook_url) {
+      res.status(400).json({ error: "No webhook URL configured for this link." });
+      return;
+    }
+    const result = await dispatchWebhook(row.webhook_url, row.webhook_secret, "link.test", {
+      slug: row.slug,
+      destinationUrl: row.destination_url,
+      clicks: row.clicks,
+      maxClicks: row.max_clicks,
+    });
+    res.json({ data: result });
+  } catch (err) {
+    console.error("POST /api/urls/:slug/webhook-test error:", err);
+    res.status(500).json({ error: "Failed to dispatch test webhook." });
+  }
+});
 app.delete("/api/urls/:slug", async (req, res) => {
   try {
     const deleted = await db("short_urls").where({ slug: req.params.slug }).del();
@@ -805,4 +841,5 @@ if (require.main === module) {
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }
+
 
