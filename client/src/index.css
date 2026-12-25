@@ -7,7 +7,7 @@
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     color: #0f172a;
-    background-color: #eef2f6;
+    background-color: #e4eaf2;
   }
   code, pre, .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -17,25 +17,39 @@
   }
   input:focus, select:focus, textarea:focus {
     outline: none;
-    border-color: #10b981 !important;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+    border-color: #059669 !important;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
   }
 }
 
 @layer components {
+  .velo-canvas-light {
+    background-color: #e6ecf4;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.13) 0px, transparent 48%),
+      radial-gradient(at 100% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 45%),
+      radial-gradient(rgba(15, 23, 42, 0.06) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+  }
+  .velo-canvas-dark {
+    background-color: #090d16;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 45%),
+      radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.10) 0px, transparent 45%);
+  }
   .velo-card-light {
-    @apply bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_4px_12px_rgba(15,23,42,0.03)] transition-all duration-200;
+    @apply bg-white border border-slate-200/95 shadow-[0_2px_8px_rgba(15,23,42,0.06),0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200;
   }
   .velo-card-light:hover {
-    @apply border-slate-300 shadow-[0_4px_16px_rgba(15,23,42,0.07)];
+    @apply border-slate-300 shadow-[0_8px_24px_rgba(15,23,42,0.09)];
   }
   .velo-card-dark {
-    @apply bg-[#111318] border border-zinc-800/90 shadow-sm transition-all duration-200;
+    @apply bg-[#111622] border border-slate-800/90 shadow-sm transition-all duration-200;
   }
   .velo-card-dark:hover {
-    @apply border-zinc-700;
+    @apply border-slate-700;
   }
   .velo-btn-primary {
-    @apply cursor-pointer bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_1px_2px_rgba(5,150,105,0.3)] transition-all duration-150 hover:from-emerald-400 hover:to-emerald-600 hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(5,150,105,0.28)] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+    @apply cursor-pointer bg-gradient-to-b from-emerald-500 to-emerald-600 text-white font-semibold shadow-[0_2px_6px_rgba(5,150,105,0.35)] transition-all duration-150 hover:from-emerald-400 hover:to-emerald-600 hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(5,150,105,0.35)] active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-emerald-500/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
   }
 }

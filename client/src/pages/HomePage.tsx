@@ -488,11 +488,11 @@ export default function HomePage() {
   }
 
   // Disciplined 90/8/2 Enterprise Color System (Neutral Zinc + Deep Ink + Emerald Accent)
-  const shellBg = dark ? "bg-[#090B10] text-zinc-100" : "bg-[#EEF2F6] text-zinc-950";
+  const shellBg = dark ? "velo-canvas-dark text-zinc-100" : "velo-canvas-light text-zinc-950";
   const sidebarBg = dark ? "bg-[#0B0F17] border-zinc-800/90" : "bg-[#F4F6F9] border-zinc-200/90";
-  const headerBg = dark ? "bg-[#090B10]/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
+  const headerBg = dark ? "velo-canvas-dark/90 border-zinc-800/90" : "bg-white/90 border-zinc-200/90";
   const cardBg = dark ? "velo-card-dark" : "velo-card-light";
-  const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "bg-[#EEF2F6] border-zinc-200/80";
+  const subCardBg = dark ? "bg-zinc-900/70 border-zinc-800" : "velo-canvas-light border-zinc-200/80";
   const inputCls = dark
     ? "bg-zinc-950 border-zinc-800 text-zinc-100 placeholder-zinc-500 focus:border-zinc-600 focus:ring-zinc-700/40"
     : "bg-white border-zinc-200 text-zinc-900 placeholder-zinc-400 focus:border-zinc-400 focus:ring-zinc-900/10";
@@ -500,7 +500,7 @@ export default function HomePage() {
   const primaryBtn = "velo-btn-primary";
   const btnGhost = dark
     ? "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 active:scale-[0.98]"
-    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-[#EEF2F6] active:scale-[0.98]";
+    : "border-zinc-200 bg-white text-zinc-700 hover:border-zinc-300 hover:velo-canvas-light active:scale-[0.98]";
 
   const sidebarContent = (
     <>
@@ -878,23 +878,23 @@ export default function HomePage() {
               ) : workspaceAnalytics ? (
                 <>
                   <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    <div className={`rounded-xl p-5 ${cardBg}`}>
-                      <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
+                    <div className={`rounded-xl border-t-4 border-t-indigo-500 p-5 ${cardBg}`}>
+                      <p className={`text-xs font-semibold uppercase tracking-wide text-indigo-600 dark:text-indigo-400`}>Total Clicks</p>
                       <p className="mt-2 text-2xl font-bold tracking-tight">{workspaceAnalytics.totalClicks}</p>
                       <p className={`mt-1 text-xs ${muted}`}>Across all workspace links</p>
                     </div>
-                    <div className={`rounded-xl p-5 ${cardBg}`}>
-                      <p className={`text-xs font-medium ${muted}`}>Unique Visitors</p>
+                    <div className={`rounded-xl border-t-4 border-t-emerald-500 p-5 ${cardBg}`}>
+                      <p className={`text-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400`}>Unique Visitors</p>
                       <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">{workspaceAnalytics.uniqueVisitors}</p>
                       <p className={`mt-1 text-xs ${muted}`}>SHA-256 anonymized IPs</p>
                     </div>
-                    <div className={`rounded-xl p-5 ${cardBg}`}>
-                      <p className={`text-xs font-medium ${muted}`}>Total Links</p>
+                    <div className={`rounded-xl border-t-4 border-t-sky-500 p-5 ${cardBg}`}>
+                      <p className={`text-xs font-semibold uppercase tracking-wide text-sky-600 dark:text-sky-400`}>Total Links</p>
                       <p className="mt-2 text-2xl font-bold tracking-tight">{workspaceAnalytics.totalLinks}</p>
                       <p className={`mt-1 text-xs ${muted}`}>{activeCount} currently active</p>
                     </div>
-                    <div className={`rounded-xl p-5 ${cardBg}`}>
-                      <p className={`text-xs font-medium ${muted}`}>Edge Cache Hit Rate</p>
+                    <div className={`rounded-xl border-t-4 border-t-amber-500 p-5 ${cardBg}`}>
+                      <p className={`text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400`}>Edge Cache Hit Rate</p>
                       <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">{workspaceAnalytics.cache.hitRate}%</p>
                       <p className={`mt-1 text-xs ${muted}`}>{workspaceAnalytics.cache.hits} hits / {workspaceAnalytics.cache.misses} misses</p>
                     </div>
@@ -1124,7 +1124,7 @@ export default function HomePage() {
                       Custom Alias (Optional)
                     </label>
                     <div className={`flex items-center overflow-hidden rounded-lg border focus-within:ring-2 ${inputCls}`}>
-                      <span className={`border-r px-3 py-2 font-mono text-xs ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 bg-[#EEF2F6] text-zinc-500"}`}>
+                      <span className={`border-r px-3 py-2 font-mono text-xs ${dark ? "border-zinc-800 bg-zinc-900 text-zinc-400" : "border-zinc-200 velo-canvas-light text-zinc-500"}`}>
                         /
                       </span>
                       <input
@@ -1372,7 +1372,7 @@ export default function HomePage() {
             {loadingLinks ? (
               <p className={`py-12 text-center text-sm ${muted}`}>Loading links...</p>
             ) : visibleLinks.length === 0 ? (
-              <div className={`mt-5 rounded-xl border border-dashed py-12 px-4 text-center ${dark ? "border-zinc-800" : "border-zinc-300 bg-[#EEF2F6]/60"}`}>
+              <div className={`mt-5 rounded-xl border border-dashed py-12 px-4 text-center ${dark ? "border-zinc-800" : "border-zinc-300 velo-canvas-light/60"}`}>
                 <h3 className="text-sm font-semibold">No links yet</h3>
                 <p className={`mx-auto mt-1 max-w-sm text-xs ${muted}`}>
                   Paste any URL in the composer above to generate a cached short link with QR code and click analytics.
@@ -1398,7 +1398,7 @@ export default function HomePage() {
                     <div
                       key={item.id}
                       className={`flex flex-col justify-between gap-4 p-4 transition sm:flex-row sm:items-center ${
-                        dark ? "hover:bg-zinc-900/60" : "hover:bg-[#EEF2F6]/90"
+                        dark ? "hover:bg-zinc-900/60" : "hover:velo-canvas-light/90"
                       }`}
                     >
                       <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
