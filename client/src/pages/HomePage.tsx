@@ -1039,22 +1039,22 @@ export default function HomePage() {
               </div>
           {/* KPI Row */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={`rounded-xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl border-t-4 border-t-indigo-500 p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Links</p>
               <p className="mt-2 text-2xl font-bold tracking-tight">{links.length}</p>
               <p className={`mt-1 text-xs ${muted}`}>Stored in workspace</p>
             </div>
-            <div className={`rounded-xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl border-t-4 border-t-emerald-500 p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Active Links</p>
               <p className="mt-2 text-2xl font-bold tracking-tight">{activeCount}</p>
               <p className={`mt-1 text-xs ${muted}`}>Currently redirecting</p>
             </div>
-            <div className={`rounded-xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl border-t-4 border-t-sky-500 p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Total Clicks</p>
               <p className="mt-2 text-2xl font-bold tracking-tight">{totalClicks}</p>
               <p className={`mt-1 text-xs ${muted}`}>Verified click events</p>
             </div>
-            <div className={`rounded-xl p-5 ${cardBg}`}>
+            <div className={`rounded-xl border-t-4 border-t-amber-500 p-5 ${cardBg}`}>
               <p className={`text-xs font-medium ${muted}`}>Cache Hit Rate</p>
               <p className="mt-2 text-2xl font-bold tracking-tight text-emerald-600">
                 {cacheStats ? `${cacheStats.hitRate}%` : "0%"}
@@ -1534,7 +1534,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => setQrLink(item)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${dark ? "border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20" : "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
                         >
                           QR
                         </button>
@@ -1542,7 +1542,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost}`}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${dark ? "border-slate-700 bg-slate-800/80 text-slate-200 hover:bg-slate-700" : "border-slate-200 bg-slate-100/80 text-slate-700 hover:bg-slate-200/80"}`}
                         >
                           Edit
                         </button>
@@ -1551,7 +1551,7 @@ export default function HomePage() {
                           type="button"
                           disabled={busySlug === item.slug}
                           onClick={() => handleToggleActive(item)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost} hover:border-amber-300 hover:text-amber-700`}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${dark ? "border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20" : "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"}`}
                         >
                           {item.isActive ? "Pause" : "Resume"}
                         </button>
@@ -1560,7 +1560,7 @@ export default function HomePage() {
                           type="button"
                           disabled={busySlug === item.slug}
                           onClick={() => handleDelete(item.slug)}
-                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${btnGhost} hover:border-red-300 hover:text-red-600`}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${dark ? "border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20" : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"}`}
                         >
                           Delete
                         </button>
@@ -1704,7 +1704,7 @@ export default function HomePage() {
                     setCreatedLinkModal(null);
                     setQrLink(target);
                   }}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${btnGhost}`}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${dark ? "border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20" : "border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100"}`}
                 >
                   QR
                 </button>
@@ -1994,6 +1994,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
